@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal Layanan – Hover Menu</title>
+<style>
+  :root {
+    /* ================= PALET WARNA MENU & TEKS ================= */
+    --glass-a:  rgba(12, 52, 58, .88);
+    --glass-b:  rgba(30, 100, 104, .72);
+    --edge:     #a3d095;
+    --accent:   #f0c36a;
+    --text:     #eef8f1;
+    --logo-bg:  rgba(240, 245, 232, .94);
+    --k: 1; /* skala menu (diperkecil di layar kecil) */
+
+    /* ================= KECEPATAN ANIMASI ================= */
+    --open-speed:  .5s;   /* gerak saat MEMBUKA menu */
+    --close-speed: .25s;  /* gerak saat MENUTUP menu */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root { --bg-image: url("peta-latar.jpg"); }
+  body {
+    position: relative;
+    background-color: #1f4c51;
+    background-image:
+      linear-gradient(to bottom, rgba(0,0,0,0) 65%, rgba(0,0,0,.5) 100%),
+      var(--bg-image),
+      radial-gradient(ellipse 80% 70% at 60% 40%, #4a8688 0%, #2f6a6e 45%, #1a4045 100%);
+    background-size: cover, cover, cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  body::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 45% 55% at 50% 52%, rgba(10,35,40,.35), transparent 70%);
+  }
+
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  .stage { position: relative; z-index: 1; height: 100%; display: grid; place-items: center; }
+
+  /* ===== Judul ===== */
+  .title {
+    position: absolute; left: 50%; top: calc(50% - 300px * var(--k));
+    transform: translateX(-50%); text-align: center; color: #fff; width: min(900px, 92vw);
+    transition: opacity .3s ease; pointer-events: none;
+  }
+  .title h1 { margin: 0; font-weight: 300; font-size: clamp(1.5rem, 3.4vw, 2.4rem); }
+  .title h1 b,
+  .title .org {
+    background: linear-gradient(135deg, var(--glass-a), var(--glass-b));
+    border: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+    box-shadow: 0 6px 24px rgba(0, 20, 25, .35), inset 0 0 18px rgba(163, 208, 149, .12);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: var(--text);
+  }
+  .title h1 b { font-weight: 700; padding: .05em .35em; border-radius: .5rem; }
+  .title h1 b i { font-style: normal; color: var(--accent); }
+  .title p { margin: .5rem 0 .8rem; font-size: clamp(1rem, 1.9vw, 1.5rem); text-shadow: 0 2px 8px rgba(0,20,25,.45); }
+  .title .org {
+    display: inline-block; font-weight: 700; padding: .45rem 1rem; border-radius: .75rem;
+    font-size: clamp(1rem, 1.9vw, 1.5rem);
+  }
+  .hub.open ~ .title,
+  .stage:has(.hub.open) .title { opacity: 0; }
+
+  /* ===== Hub ===== */
+  .hub {
+    position: relative;
+    width: calc(220px * var(--k)); height: calc(220px * var(--k));
+    margin-top: calc(40px * var(--k));
+  }
+
+  .logo {
+    position: absolute; inset: 0; z-index: 1; border-radius: 50%;
+    background: var(--logo-bg); display: grid; place-items: center;
+    box-shadow: 0 6px 24px rgba(163, 208, 149, .45);
+    transition: transform var(--close-speed) ease, box-shadow var(--close-speed) ease, background var(--close-speed) ease;
+    cursor: default; user-select: none; -webkit-user-select: none;
+  }
+  .logo::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--edge); opacity: .6;
+    animation: ping 2s cubic-bezier(0,0,.2,1) infinite; z-index: -1;
+  }
+  @keyframes ping { 75%, 100% { transform: scale(1.5); opacity: 0; } }
+
+  .logo-img {
+    width: 78%; height: 78%; object-fit: contain; border-radius: 0;
+    pointer-events: none; -webkit-user-drag: none; user-select: none;
+  }
+  .logo-mark {
+    width: 55%; aspect-ratio: 1; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; letter-spacing: .05em;
+    color: #1f5a5f; border: 4px solid var(--accent); font-size: calc(1.6rem * var(--k));
+  }
+  .logo-img[hidden], .logo-mark[hidden] { display: none; }
+
+  .hub.open .logo {
+    transform: translateY(calc(90px * var(--k))) scale(1.25);
+    background: var(--logo-bg);
+    box-shadow: 0 0 40px rgba(163, 208, 149, .7);
+    outline: 2px solid var(--accent);
+  }
+  .hub.open .logo::before { animation: none; opacity: 0; }
+
+  /* ===== Bubble menu ===== */
+  .orb {
+    --x: 0px; --y: 0px;
+    position: absolute; z-index: 2;
+    left: 50%; top: 50%;
+    width: calc(180px * var(--k)); height: calc(180px * var(--k));
+    margin: calc(-90px * var(--k)) 0 0 calc(-90px * var(--k));
+    border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
+    text-decoration: none; text-align: center; font-weight: 600; font-size: calc(.95rem * var(--k));
+    line-height: 1.2; color: var(--text); padding: .5rem;
+    cursor: pointer; font-family: inherit; appearance: none; -webkit-appearance: none;
+    background: linear-gradient(135deg, var(--glass-a), var(--glass-b));
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 3px solid color-mix(in srgb, var(--edge) 55%, transparent);
+    box-shadow: 0 8px 32px rgba(0, 20, 25, .45), inset 0 0 20px rgba(163, 208, 149, .14);
+    opacity: 0; pointer-events: none;
+    transform: translate(0, 0) scale(.4);
+    transition: transform var(--close-speed) ease-out, opacity var(--close-speed) ease-out, box-shadow .3s, border-color .3s;
+  }
+  .orb .ico {
+    padding: calc(12px * var(--k)); border-radius: 50%; color: var(--accent);
+    background: rgba(240, 195, 106, .14);
+    box-shadow: 0 0 0 2px rgba(240, 195, 106, .32); display: grid; place-items: center;
+  }
+  .orb svg { width: calc(46px * var(--k)); height: calc(46px * var(--k)); }
+
+  .hub.open .orb {
+    opacity: 1; pointer-events: auto;
+    transform: translate(calc(var(--x) * var(--k)), calc(var(--y) * var(--k)));
+  }
+  .hub.open .orb:hover,
+  .hub.open .orb:focus-visible {
+    transform: translate(calc(var(--x) * var(--k)), calc(var(--y) * var(--k))) scale(1.1);
+    border-color: var(--accent);
+    box-shadow: 0 12px 40px rgba(240, 195, 106, .30), inset 0 0 30px rgba(163, 208, 149, .22);
+    outline: none;
+  }
+  .orb.top   { --x: 0px;    --y: -207px; }
+  .orb.left  { --x: -265px; --y: -27px;  }
+  .orb.right { --x: 265px;  --y: -27px;  }
+
+  .pill {
+    --x: 0px; --y: 300px;
+    position: absolute; z-index: 2; left: 50%; top: 50%;
+    display: flex; align-items: center; gap: .75rem; white-space: nowrap;
+    padding: calc(12px * var(--k)) calc(20px * var(--k)); border-radius: .85rem; text-decoration: none;
+    font-weight: 600; font-size: calc(.95rem * var(--k)); color: var(--text);
+    background: linear-gradient(135deg, var(--glass-a), var(--glass-b));
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 3px solid color-mix(in srgb, var(--edge) 55%, transparent);
+    box-shadow: 0 8px 32px rgba(0, 20, 25, .45), inset 0 0 20px rgba(163, 208, 149, .14);
+    opacity: 0; pointer-events: none;
+    transform: translate(-50%, -50%) scale(.6);
+    transition: transform var(--close-speed) ease-out, opacity var(--close-speed) ease-out, box-shadow .3s;
+  }
+  .pill .ico { padding: 8px; border-radius: 50%; color: var(--accent); display: grid; place-items: center;
+    background: rgba(240, 195, 106, .14); box-shadow: 0 0 0 2px rgba(240, 195, 106, .32); }
+  .pill svg { width: calc(26px * var(--k)); height: calc(26px * var(--k)); }
+  .hub.open .pill {
+    opacity: 1; pointer-events: auto;
+    transform: translate(-50%, calc(-50% + var(--y) * var(--k)));
+  }
+  .hub.open .pill:hover { transform: translate(-50%, calc(-50% + var(--y) * var(--k))) scale(1.1); border-color: var(--accent); box-shadow: 0 12px 40px rgba(240, 195, 106, .30), inset 0 0 30px rgba(163, 208, 149, .22); }
+
+  /* =====================================================================
+     PANEL 4 PILIHAN — terbuka sebagai GELOMBANG dari logo (latar menggelap)
+     ===================================================================== */
+  .panel {
+    --ox: 50%; --oy: 50%;      /* titik asal gelombang = pusat logo (diisi otomatis oleh JS) */
+    --wave-open: .8s;          /* kecepatan gelombang menyebar (jadi gelap) */
+    --wave-close: .55s;        /* kecepatan gelombang menyusut (terang kembali) */
+    position: fixed; inset: 0; z-index: 20;
+    display: grid; grid-template-rows: auto 1fr; justify-items: center;
+    padding: 22px 16px 40px;
+    background: radial-gradient(ellipse at 50% 55%, rgba(10, 48, 54, .45), rgba(6, 32, 38, .78));
+    visibility: hidden;
+    will-change: clip-path;
+    clip-path: circle(0% at var(--ox) var(--oy));
+    transition: clip-path var(--wave-close) ease-in-out, visibility 0s linear var(--wave-close);
+  }
+  .panel.show {
+    visibility: visible;
+    clip-path: circle(150% at var(--ox) var(--oy));
+    transition: clip-path var(--wave-open) cubic-bezier(.2,.7,.2,1), visibility 0s;
+  }
+
+  /* Logo & judul panel muncul setelah gelombang lewat */
+  .panel-head { display: flex; flex-direction: column; align-items: center; gap: .7rem; color: var(--text);
+    opacity: 0; transition: opacity .25s ease; }
+  .panel.show .panel-head { opacity: 1; transition: opacity .4s ease .35s; }
+  .panel.show.closing .panel-head { opacity: 0; transition: opacity .2s ease; }
+
+  .panel-logo {
+    width: clamp(88px, 12vw, 132px); aspect-ratio: 1; border-radius: 50%;
+    background: var(--logo-bg); display: grid; place-items: center;
+    box-shadow: 0 6px 28px rgba(163, 208, 149, .45);
+  }
+  .panel-logo .logo-mark { font-size: 1.1rem; }
+  .panel-head h2 { margin: 0; font-weight: 500; font-size: clamp(1.05rem, 1.6vw, 1.35rem); text-shadow: 0 2px 8px rgba(0, 20, 25, .5); }
+
+  .panel-close {
+    position: absolute; top: 26px; right: 30px; width: 52px; height: 52px; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: var(--text);
+    background: rgba(12, 52, 58, .35); border: 2px solid var(--text); border-radius: 10px;
+    transition: transform .2s ease, background .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .panel-close svg { width: 36px; height: 36px; }
+  .panel-close:hover, .panel-close:focus-visible { transform: scale(1.12); background: rgba(240, 195, 106, .18); border-color: var(--accent); color: var(--accent); outline: none; }
+
+  .panel-grid {
+    align-self: center; display: flex; flex-wrap: wrap; justify-content: center;
+    gap: clamp(14px, 3vw, 48px); max-width: 100%;
+  }
+  .card {
+    width: clamp(118px, 17vw, 160px); min-height: clamp(118px, 17vw, 160px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+    padding: 14px 10px; border-radius: 18px; text-decoration: none; text-align: center;
+    font-weight: 600; font-size: clamp(.75rem, 1.1vw, .88rem); line-height: 1.25; color: var(--text);
+    background: linear-gradient(135deg, var(--glass-a), var(--glass-b));
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border: 1px solid color-mix(in srgb, var(--edge) 50%, transparent);
+    box-shadow: 0 8px 28px rgba(0, 20, 25, .45), inset 0 0 18px rgba(163, 208, 149, .12);
+    opacity: 0; transform: translateY(18px) scale(.4);
+    transition: opacity var(--close-speed) ease, transform var(--close-speed) ease, border-color .25s, box-shadow .25s;
+  }
+  .card .ico {
+    width: clamp(52px, 7vw, 86px); aspect-ratio: 1; border-radius: 16px; color: var(--accent);
+    display: grid; place-items: center;
+    background: rgba(240, 195, 106, .14); box-shadow: 0 0 0 2px rgba(240, 195, 106, .30);
+  }
+  .card .ico svg { width: 52%; height: 52%; }
+
+  /* Kartu muncul satu per satu SETELAH gelombang lewat (jeda .3s + urutan) */
+  .panel.show .card {
+    opacity: 1; transform: none;
+    transition: opacity var(--open-speed) ease calc(.3s + var(--i) * 70ms),
+                transform var(--open-speed) cubic-bezier(.2,.9,.3,1.2) calc(.3s + var(--i) * 70ms),
+                border-color .25s, box-shadow .25s;
+  }
+  .panel.show .card:hover, .panel.show .card:focus-visible {
+    transform: translateY(-5px); border-color: var(--accent); outline: none;
+    box-shadow: 0 14px 36px rgba(240, 195, 106, .28), inset 0 0 26px rgba(163, 208, 149, .2);
+    transition-delay: 0s;
+  }
+  /* Saat X ditekan: 4 kartu mengecil dulu (harus setelah aturan hover) */
+  .panel.show.closing .card,
+  .panel.show.closing .card:hover {
+    opacity: 0; transform: scale(.2); pointer-events: none;
+    transition: opacity .3s ease, transform .3s ease; transition-delay: 0s;
+  }
+
+  /* SATU cincin gelombang dari logo (memakai transform -> ringan, tanpa reflow) */
+  .wave {
+    position: fixed; left: var(--ox, 50%); top: var(--oy, 50%); z-index: 21;
+    width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%;
+    pointer-events: none; opacity: 0; transform: scale(0); will-change: transform, opacity;
+    background: radial-gradient(circle, transparent 93%, rgba(163,208,149,.75) 97%, transparent 100%);
+  }
+  .wave.go { animation: waveOut .8s cubic-bezier(.2,.7,.2,1) forwards; }  /* samakan dengan --wave-open */
+  @keyframes waveOut {
+    0%   { transform: scale(0);  opacity: .9; }
+    100% { transform: scale(60); opacity: 0;  }
+  }
+
+  /* Halaman utama tetap terlihat sampai gelombang menutupinya, lalu tampil lagi saat panel menutup */
+  .stage { transition: opacity var(--close-speed) ease; }
+  body.panel-open .stage { opacity: 0; pointer-events: none; transition: opacity .3s ease .55s; }
+
+  .hub.open .logo { transition-duration: var(--open-speed); }
+  .hub.open .orb,
+  .hub.open .pill { transition: transform var(--open-speed) ease-out, opacity var(--open-speed) ease-out, box-shadow .3s, border-color .3s; }
+
+  @media (max-width: 900px) { :root { --k: .62; } }
+  @media (max-width: 520px) { :root { --k: .5;  } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo::before { animation: none; }
+    .wave { display: none; }
+    .logo, .orb, .pill, .title, .panel, .card, .panel-head, .stage { transition-duration: .01ms !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="map" aria-hidden="true"></canvas>
+
+  <div class="stage">
+
+    <div class="hub" id="hub">
+      <div class="logo" id="logo">
+        <!-- >>> GANTI "logo-bmkg.png" dengan nama file foto/logo Anda <<< -->
+        <img class="logo-img" src="Logo_BMKG_(2010).png" alt="Logo BMKG" draggable="false"
+             onerror="this.hidden=true"
+             onload="this.nextElementSibling.hidden=true">
+        <span class="logo-mark">LOGO</span>
+      </div>
+
+      <!-- Atas -->
+      <a class="orb top" href="#login">
+        <span class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+        </span>
+        Login
+      </a>
+
+      <!-- Kiri -->
+      <button type="button" class="orb left" data-panel="seleksi" aria-haspopup="dialog">
+        <span class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+        </span>
+        Layanan Seleksi
+      </button>
+
+      <!-- Kanan -->
+      <button type="button" class="orb right" data-panel="pendukung" aria-haspopup="dialog">
+        <span class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M4.5 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5"/><path d="M4.5 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-.5"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg>
+        </span>
+        Layanan Pendukung
+      </button>
+
+      <!-- Bawah -->
+      <a class="pill" href="https://stamet-kotim.bmkg.go.id/berita/">
+        <span class="ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+        </span>
+        Majalah Digital
+      </a>
+    </div>
+
+    <div class="title">
+      <h1>Selamat Datang di <b><i>BMKG</i>KOTIM</b></h1>
+      <p>Platform Layanan Terpadu</p>
+      <span class="org">STAMET BMKG KOTIM</span>
+    </div>
+  </div>
+
+  <!-- Panel 4 pilihan -->
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" aria-hidden="true">
+    <button class="panel-close" id="panelClose" type="button" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <div class="panel-head">
+      <div class="panel-logo"><img class="logo-img" alt="" hidden draggable="false"><span class="logo-mark">LOGO</span></div>
+      <h2 id="panelTitle"></h2>
+    </div>
+    <div class="panel-grid" id="panelGrid"></div>
+  </div>
+
+  <!-- Satu cincin gelombang dari logo -->
+  <div class="wave"></div>
+
+<script>
+  // Jeda (ms) sebelum menu menutup otomatis setelah mouse keluar. 0 = langsung.
+  const CLOSE_DELAY = 250;
+
+  const hub = document.getElementById('hub');
+  const panel = document.getElementById('panel');
+  let closeTimer = null;
+
+  const setOpen = (v) => hub.classList.toggle('open', v);
+  const openNow = () => { clearTimeout(closeTimer); setOpen(true); };
+  // Tidak menutup menu otomatis saat panel sedang terbuka
+  const closeSoon = (ms = CLOSE_DELAY) => {
+    clearTimeout(closeTimer);
+    if (panel.classList.contains('show')) return;
+    closeTimer = setTimeout(() => setOpen(false), ms);
+  };
+
+  hub.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') openNow(); });
+  hub.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') closeSoon(); });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    if (panel.classList.contains('show')) return;
+    hub.contains(e.target) ? openNow() : setOpen(false);
+  });
+
+  hub.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) openNow(); });
+  hub.addEventListener('focusout', (e) => { if (!hub.contains(e.relatedTarget)) closeSoon(0); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (panel.classList.contains('show')) closePanel(); else setOpen(false);
+  });
+
+  // =====================================================================
+  //  ISI PANEL 4 PILIHAN
+  //  - title : judul di bawah logo
+  //  - items : label, href, icon (hexagon|building|shield|dna|monitor|help|bug|search), blank (opsional)
+  // =====================================================================
+  const PANELS = {
+    seleksi: {
+      title: 'Layanan Seleksi',
+      items: [
+        { label: 'Nama Layanan 1', href: 'https://stamet-kotim.bmkg.go.id/', icon: 'hexagon', blank: true },
+        { label: 'Nama Layanan 2', href: '#', icon: 'building' },
+        { label: 'Nama Layanan 3', href: '#', icon: 'shield' },
+        { label: 'Nama Layanan 4', href: '#', icon: 'dna' }
+      ]
+    },
+    pendukung: {
+      title: 'Layanan Pendukung',
+      items: [
+        { label: 'Nama Layanan 5', href: '#', icon: 'monitor' },
+        { label: 'Nama Layanan 6', href: '#', icon: 'help' },
+        { label: 'Nama Layanan 7', href: '#', icon: 'bug' },
+        { label: 'Nama Layanan 8', href: '#', icon: 'search' }
+      ]
+    }
+  };
+
+  const svg = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  const ICONS = {
+    hexagon:  svg('<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>'),
+    building: svg('<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>'),
+    shield:   svg('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>'),
+    dna:      svg('<path d="m10 16 1.5 1.5"/><path d="m14 8-1.5-1.5"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m16.5 10.5 1 1"/><path d="m17 6-2.891-2.891"/><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="m20 9 .891.891"/><path d="M3.109 14.109 4 15"/><path d="m6.5 12.5 1 1"/><path d="m7 18 2.891 2.891"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>'),
+    monitor:  svg('<circle cx="19" cy="6" r="3"/><path d="M22 12v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/><path d="M12 17v4"/><path d="M8 21h8"/>'),
+    help:     svg('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'),
+    bug:      svg('<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>'),
+    search:   svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 7v4"/><path d="M11 15h.01"/>')
+  };
+
+  const panelGrid = document.getElementById('panelGrid');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelClose = document.getElementById('panelClose');
+  let lastTrigger = null;
+
+  function syncPanelLogo() {
+    const main = document.querySelector('#logo .logo-img');
+    const img = panel.querySelector('.logo-img'), mark = panel.querySelector('.logo-mark');
+    const ok = main && !main.hidden && main.complete && main.naturalWidth > 0;
+    img.hidden = !ok; mark.hidden = ok;
+    if (ok) img.src = main.currentSrc || main.src;
+  }
+
+  function openPanel(key, trigger) {
+    const data = PANELS[key]; if (!data) return;
+    lastTrigger = trigger;
+    clearTimeout(closeTimer);               // menu tetap terbuka di belakang, ditutupi gelombang
+
+    // Titik asal gelombang = pusat logo saat ini
+    const r = document.getElementById('logo').getBoundingClientRect();
+    const ox = (r.left + r.width / 2) + 'px', oy = (r.top + r.height / 2) + 'px';
+    panel.style.setProperty('--ox', ox);
+    panel.style.setProperty('--oy', oy);
+    document.documentElement.style.setProperty('--ox', ox);
+    document.documentElement.style.setProperty('--oy', oy);
+
+    panelTitle.textContent = data.title;
+    panelGrid.innerHTML = '';
+    data.items.forEach((it, i) => {
+      const a = document.createElement('a');
+      a.className = 'card'; a.href = it.href || '#'; a.style.setProperty('--i', i);
+      if (it.blank) { a.target = '_blank'; a.rel = 'noopener'; }
+      a.innerHTML = `<span class="ico">${ICONS[it.icon] || ICONS.hexagon}</span><span>${it.label}</span>`;
+      panelGrid.appendChild(a);
+    });
+    syncPanelLogo();
+
+    // Cincin gelombang dari logo (diulang dari awal setiap dibuka)
+    document.querySelectorAll('.wave').forEach((w) => {
+      w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
+    });
+
+    panel.classList.remove('closing');
+    document.body.classList.add('panel-open');
+    panel.setAttribute('aria-hidden', 'false');
+    panel.classList.add('show');
+    panelClose.focus({ preventScroll: true });
+  }
+
+  function closePanel() {
+    if (!panel.classList.contains('show') || panel.classList.contains('closing')) return;
+    panel.classList.add('closing');                       // 1) 4 kartu mengecil
+    setTimeout(() => {                                    // 2) gelombang menyusut ke logo
+      panel.classList.remove('show');
+      document.body.classList.remove('panel-open');       //    logo + 3 menu utama muncul lagi
+      panel.setAttribute('aria-hidden', 'true');
+      document.querySelectorAll('.wave').forEach((w) => w.classList.remove('go'));
+      if (lastTrigger) lastTrigger.blur();
+      setTimeout(() => panel.classList.remove('closing'), 600);
+      // Jika mouse tidak sedang di atas menu, tutup perlahan setelah kembali
+      if (!hub.matches(':hover')) closeSoon(1800);
+    }, 320);
+  }
+
+  document.querySelectorAll('[data-panel]').forEach((btn) =>
+    btn.addEventListener('click', () => openPanel(btn.dataset.panel, btn)));
+  panelClose.addEventListener('click', closePanel);
+  panel.addEventListener('click', (e) => { if (e.target === panel || e.target === panelGrid) closePanel(); });
+</script>
+
+<script>
+/* ===== Latar peta kepulauan Indonesia (digambar di canvas, tanpa file gambar) ===== */
+(function () {
+  const cv = document.getElementById('map');
+  const ctx = cv.getContext('2d');
+
+  const RAW = [
+    // Sumatra
+    [[95.25,5.55],[95.9,5.6],[96.5,5.25],[97.4,5.25],[97.9,4.6],[98.3,4.0],[98.7,3.7],[99.5,3.2],[100.1,2.6],[100.6,2.2],[101.3,2.1],[101.9,1.6],[102.5,1.3],[103.1,0.9],[103.6,0.4],[103.8,-0.3],[103.6,-0.9],[104.1,-1.5],[104.6,-2.0],[104.9,-2.6],[105.4,-2.9],[106.0,-3.1],[106.1,-3.7],[105.8,-4.5],[105.9,-5.4],[105.7,-5.85],[105.2,-5.9],[104.7,-5.8],[104.4,-5.3],[103.9,-4.9],[103.3,-4.4],[102.7,-4.0],[102.2,-3.6],[101.7,-3.1],[101.3,-2.6],[100.9,-2.0],[100.6,-1.3],[100.4,-0.6],[100.1,-0.2],[99.6,0.2],[99.1,0.8],[98.8,1.4],[98.3,2.0],[97.8,2.6],[97.4,3.1],[96.8,3.6],[96.3,4.1],[95.6,4.8]],
+    // Semenanjung Malaya (bagian selatan)
+    [[100.1,6.3],[101.5,6.8],[102.3,6.2],[103.2,5.0],[103.5,3.4],[103.5,2.4],[104.2,1.4],[103.5,1.3],[102.3,2.0],[101.2,3.0],[100.6,4.2],[100.3,5.6]],
+    // Jawa
+    [[105.2,-6.8],[105.4,-6.2],[105.9,-5.95],[106.4,-6.0],[106.9,-6.1],[107.5,-6.0],[108.3,-6.3],[108.8,-6.6],[109.5,-6.8],[110.4,-6.9],[111.0,-6.5],[111.5,-6.6],[112.2,-6.9],[112.8,-7.2],[113.4,-7.7],[114.0,-7.7],[114.4,-7.8],[114.5,-8.3],[114.4,-8.75],[113.6,-8.5],[112.8,-8.4],[111.9,-8.3],[110.9,-8.2],[110.1,-8.0],[109.0,-7.7],[108.3,-7.8],[107.6,-7.8],[106.8,-7.4],[106.4,-7.3],[105.6,-7.0]],
+    [[112.7,-6.95],[113.6,-6.9],[114.1,-7.1],[113.4,-7.2]],
+    // Bali, Lombok, Sumbawa, Flores, Sumba, Timor, Alor, Wetar
+    [[114.5,-8.2],[115.1,-8.1],[115.7,-8.2],[115.7,-8.7],[115.2,-8.85],[114.6,-8.7]],
+    [[115.9,-8.4],[116.4,-8.3],[116.7,-8.5],[116.6,-8.9],[116.1,-8.9],[115.9,-8.7]],
+    [[116.8,-8.5],[117.5,-8.3],[118.3,-8.2],[119.0,-8.3],[118.8,-8.7],[118.0,-8.9],[117.2,-9.0],[116.8,-8.8]],
+    [[119.8,-8.5],[120.6,-8.4],[121.5,-8.4],[122.4,-8.2],[123.0,-8.3],[122.8,-8.8],[121.8,-8.9],[120.8,-8.8],[120.0,-8.7]],
+    [[118.9,-9.4],[119.8,-9.4],[120.8,-9.7],[120.9,-10.1],[120.0,-10.3],[119.2,-9.9]],
+    [[123.5,-10.3],[123.8,-9.4],[124.5,-9.2],[125.1,-9.2],[126.0,-8.9],[127.1,-8.4],[127.3,-8.6],[126.3,-9.2],[125.2,-9.7],[124.3,-10.2]],
+    [[124.4,-8.2],[125.0,-8.2],[125.0,-8.5],[124.4,-8.4]],
+    [[125.9,-7.6],[126.7,-7.6],[126.7,-7.9],[125.9,-7.9]],
+    // Kalimantan
+    [[109.65,2.05],[110.5,1.7],[111.3,2.3],[112.1,3.0],[113.0,3.2],[113.8,4.0],[114.5,4.9],[115.2,5.4],[115.9,5.8],[116.1,6.2],[116.8,7.0],[117.3,7.0],[117.7,6.3],[117.5,5.8],[118.1,5.8],[119.2,5.4],[118.6,4.5],[117.9,4.2],[118.0,3.5],[117.7,3.0],[117.3,2.6],[118.0,2.3],[118.9,1.0],[118.8,0.3],[117.9,0.7],[117.5,-0.5],[117.4,-0.9],[116.8,-1.0],[116.5,-1.6],[116.2,-2.2],[116.3,-3.0],[116.2,-3.7],[116.0,-4.0],[115.5,-3.9],[114.9,-4.2],[114.5,-3.8],[114.4,-3.3],[113.7,-3.4],[113.0,-3.2],[112.4,-3.4],[111.6,-3.5],[110.9,-3.1],[110.4,-3.0],[110.2,-2.4],[110.0,-1.6],[109.5,-0.9],[109.0,-0.4],[108.9,0.4],[109.1,1.0],[109.4,1.7]],
+    // Sulawesi
+    [[119.8,0.0],[120.3,0.85],[120.9,1.3],[121.7,1.0],[122.4,0.85],[123.2,0.55],[124.0,0.9],[124.6,1.6],[125.2,1.65],[125.0,1.2],[124.4,0.45],[123.4,0.3],[122.5,0.45],[121.7,0.4],[120.9,0.3],[120.6,-0.3],[120.6,-1.0],[121.3,-0.9],[121.9,-0.8],[122.5,-0.6],[123.2,-0.85],[123.3,-1.15],[122.7,-1.45],[122.1,-1.6],[121.6,-1.9],[121.4,-2.5],[121.3,-2.8],[122.1,-3.0],[122.6,-3.6],[123.0,-4.4],[122.9,-5.0],[122.4,-5.4],[121.9,-4.9],[121.5,-4.4],[121.0,-3.9],[120.5,-3.4],[120.4,-4.0],[120.3,-4.6],[120.4,-5.4],[120.4,-5.6],[119.6,-5.5],[119.4,-5.0],[119.5,-4.0],[119.4,-3.5],[118.9,-3.0],[118.9,-2.5],[119.3,-2.2],[119.6,-1.4],[119.7,-0.8]],
+    [[122.6,-4.5],[123.2,-4.9],[123.0,-5.4],[122.7,-5.0]],
+    // Papua
+    [[130.9,-0.9],[131.3,-0.4],[132.0,-0.35],[132.8,-0.4],[133.6,-0.7],[134.1,-0.9],[134.0,-1.5],[133.9,-2.0],[134.3,-2.6],[134.7,-3.4],[135.5,-3.4],[136.0,-2.6],[136.8,-2.2],[137.6,-1.6],[138.5,-1.7],[139.3,-2.2],[140.3,-2.4],[141.0,-2.6],[141.0,-9.1],[140.4,-8.3],[139.9,-8.1],[139.0,-8.2],[138.0,-8.4],[137.8,-7.6],[138.0,-7.0],[137.6,-5.9],[136.8,-5.0],[136.0,-4.5],[135.0,-4.3],[134.0,-4.1],[133.6,-3.7],[132.8,-3.5],[132.5,-3.9],[132.0,-3.3],[132.8,-3.0],[133.4,-2.5],[132.5,-2.5],[131.8,-2.7],[131.3,-1.6]],
+    [[130.3,-0.2],[131.2,-0.2],[131.0,-0.6],[130.4,-0.5]],
+    [[129.7,-1.8],[130.7,-1.8],[130.5,-2.1],[129.8,-2.1]],
+    [[135.8,-0.8],[136.2,-0.9],[136.2,-1.3],[135.9,-1.1]],
+    [[136.0,-1.6],[137.9,-1.6],[137.9,-1.9],[136.0,-1.9]],
+    // Maluku
+    [[127.8,2.0],[128.3,2.1],[128.6,1.6],[128.1,1.2],[128.5,0.9],[128.7,0.2],[128.4,-0.3],[128.0,-0.7],[127.6,-0.5],[127.9,0.0],[127.5,0.5],[127.7,1.0],[127.5,1.4]],
+    [[128.0,-3.1],[129.0,-2.9],[130.0,-3.0],[130.8,-3.0],[130.5,-3.4],[129.4,-3.4],[128.3,-3.8],[128.0,-3.4]],
+    [[126.5,-3.3],[127.2,-3.2],[127.5,-3.6],[126.9,-3.9],[126.5,-3.7]],
+    [[131.2,-7.2],[131.8,-7.5],[131.8,-8.3],[131.3,-8.0]],
+    [[132.6,-5.5],[132.9,-5.5],[132.9,-5.9],[132.6,-5.9]],
+    [[134.0,-5.5],[134.6,-5.6],[134.6,-6.8],[134.1,-6.9]],
+    // Pulau-pulau di barat & tengah
+    [[97.4,1.5],[97.9,1.2],[97.7,0.6],[97.4,1.0]],
+    [[98.7,-0.9],[99.3,-1.5],[98.9,-1.8],[98.6,-1.3]],
+    [[99.5,-2.0],[100.0,-2.7],[100.2,-3.0],[99.6,-2.6]],
+    [[105.1,-1.5],[106.8,-1.6],[106.7,-2.9],[105.7,-2.5]],
+    [[107.5,-2.5],[108.3,-2.6],[108.2,-3.3],[107.6,-3.2]]
+  ];
+
+  const LABELS = [
+    ['SUMATERA', 100.0, -0.2, -42], ['KALIMANTAN', 113.6, 0.0, 0], ['SULAWESI', 120.2, -2.3, -78],
+    ['PAPUA', 138.2, -4.7, 6], ['JAWA', 109.6, -7.35, 4], ['MALUKU', 128.8, -1.6, 0], ['NUSA TENGGARA', 121.2, -9.7, 0]
+  ];
+
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function chaikin(p) {
+    const o = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      o.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]);
+    }
+    return o;
+  }
+  function rough(p, r, levels) {
+    for (let k = 0; k < levels; k++) {
+      const o = [];
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length];
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+        const amp = len * 0.22 * (r() * 2 - 1);
+        o.push(a, [(a[0] + b[0]) / 2 - dy / len * amp, (a[1] + b[1]) / 2 + dx / len * amp]);
+      }
+      p = o;
+    }
+    return p;
+  }
+  const POLYS = RAW.map((p, i) => rough(chaikin(chaikin(p)), rng(i * 977 + 13), 2));
+
+  let W, H, dpr, layer;
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+
+    const s = Math.min(W * 0.92 / 48, H * 0.62 / 18.5);
+    const cx = W / 2, cy = H * 0.56, lon0 = 118, lat0 = -2.2;
+    const P = (lo, la) => [cx + (lo - lon0) * s, cy - (la - lat0) * s];
+
+    const path = new Path2D();
+    for (const poly of POLYS) {
+      poly.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? path.lineTo(x, y) : path.moveTo(x, y); });
+      path.closePath();
+    }
+
+    layer = document.createElement('canvas');
+    layer.width = W * dpr; layer.height = H * dpr;
+    const l = layer.getContext('2d');
+    l.scale(dpr, dpr);
+    l.lineJoin = 'round'; l.lineCap = 'round';
+
+    // 1) grid koordinat
+    l.save();
+    l.strokeStyle = 'rgba(255,255,255,.08)'; l.lineWidth = 1; l.setLineDash([2, 7]);
+    l.beginPath();
+    for (let lo = 90; lo <= 145; lo += 5) { const x = P(lo, 0)[0]; l.moveTo(x, 0); l.lineTo(x, H); }
+    for (let la = -15; la <= 10; la += 5) { const y = P(0, la)[1]; l.moveTo(0, y); l.lineTo(W, y); }
+    l.stroke();
+    l.restore();
+
+    // 2) paparan laut dangkal
+    [[3.0, .05], [2.0, .07], [1.2, .10], [0.7, .14]].forEach(([w, a]) => {
+      l.strokeStyle = `rgba(150,225,210,${a})`; l.lineWidth = w * s; l.stroke(path);
+    });
+
+    // 3) alas daratan + bayangan
+    l.save();
+    l.shadowColor = 'rgba(0,15,20,.55)'; l.shadowBlur = s * 0.6; l.shadowOffsetY = s * 0.3;
+    l.fillStyle = '#7a5c36'; l.fill(path);
+    l.restore();
+
+    // 4) relief
+    l.save();
+    l.clip(path);
+    [[1.7, '#8b6d3f'], [1.25, '#a08550'], [0.85, '#b5a068'], [0.55, '#b9c882'], [0.3, '#a3d095'], [0.14, '#c9e6b0']]
+      .forEach(([d, c]) => { l.strokeStyle = c; l.lineWidth = 2 * d * s; l.stroke(path); });
+    const hs = l.createLinearGradient(0, 0, W, H);
+    hs.addColorStop(0, 'rgba(255,255,255,.20)'); hs.addColorStop(1, 'rgba(0,0,0,.30)');
+    l.fillStyle = hs; l.fillRect(0, 0, W, H);
+    l.restore();
+
+    // 5) garis pantai
+    l.strokeStyle = 'rgba(255,255,255,.55)'; l.lineWidth = 1.2; l.stroke(path);
+
+    // 6) nama pulau
+    l.save();
+    l.textAlign = 'center'; l.textBaseline = 'middle';
+    l.font = `600 ${Math.max(10, s * 0.36)}px Inter, system-ui, sans-serif`;
+    if ('letterSpacing' in l) l.letterSpacing = (s * 0.1) + 'px';
+    l.fillStyle = 'rgba(255,255,255,.62)';
+    l.shadowColor = 'rgba(0,20,25,.7)'; l.shadowBlur = 4;
+    for (const [t, lo, la, rot] of LABELS) {
+      const [x, y] = P(lo, la);
+      l.save(); l.translate(x, y); l.rotate(rot * Math.PI / 180); l.fillText(t, 0, 0); l.restore();
+    }
+    l.restore();
+
+    // 7) skala derajat
+    l.save();
+    l.font = `500 ${Math.max(9, s * 0.28)}px ui-monospace, Menlo, monospace`;
+    l.fillStyle = 'rgba(255,255,255,.38)'; l.textAlign = 'center';
+    for (let lo = 95; lo <= 140; lo += 5) l.fillText(lo + '°E', P(lo, 0)[0], H - 16);
+    l.textAlign = 'left';
+    for (let la = 5; la >= -10; la -= 5) l.fillText(la === 0 ? '0°' : Math.abs(la) + '°' + (la > 0 ? 'U' : 'S'), 14, P(0, la)[1] - 4);
+    l.restore();
+  }
+
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(layer, 0, 0);
+  }
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); draw(); }, 150); });
+  build(); draw();
+})();
+</script>
+</body>
+</html>
