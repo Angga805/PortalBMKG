@@ -269,47 +269,123 @@
     }
 
     // ================== KAMUS KODE CUACA (ME48) ==================
-    // Setiap baris = 1 kode cuaca dari dropdown ME48 -> teks yang tampil di WhatsApp.
-    //   pola  : kata kunci yang dicari di SELURUH 4 baris data (huruf besar/kecil tidak berpengaruh)
+    // Setiap baris = 1 (atau beberapa) kode cuaca dari dropdown ME48 -> teks yang tampil di WhatsApp.
+    //   kode  : tulisan kode persis seperti di ME48. Boleh satu teks "Re RA", atau beberapa
+    //           sekaligus ["Cld decr", "Cld unch", "Cld incr"]. Huruf besar/kecil tidak berpengaruh,
+    //           jumlah spasi bebas, dan kode harus berdiri sendiri (kata "RA" tidak ikut cocok di "TRAIN").
     //   label : teks yang ditampilkan di pesan
-    // URUTAN = PRIORITAS. Yang paling atas dicek duluan, jadi fenomena penting (kabut, hujan, petir)
-    // ditaruh di atas, dan kode awan (Cld unch / Cld incr) ditaruh paling bawah.
+    //
+    // URUTAN = PRIORITAS. Yang paling atas dicek duluan, jadi kode yang lebih spesifik/penting
+    // harus di atas (contoh: "Mod/heavy RA re TS" harus di atas "Mod/heavy RA SH").
     //
     // >>> CARA MENAMBAH KODE CUACA BARU <<<
-    // 1. Copy salah satu baris di bawah, tempel di tempat yang diinginkan (atas = prioritas lebih tinggi).
-    // 2. Ubah "pola" sesuai tulisan di ME48. Pakai \b di kiri-kanan supaya tidak salah cocok,
-    //    pakai \s* kalau antar kata bisa ada spasi.
+    // 1. Copy salah satu baris di bawah, tempel di bagian yang sesuai (atas = prioritas lebih tinggi).
+    // 2. Ubah "kode" sesuai tulisan di ME48.
     // 3. Ubah "label" jadi teks yang mau ditampilkan.
     // 4. Jangan lupa koma di akhir baris (kecuali baris terakhir).
-    // Contoh menambah kode TS = GUNTUR (hapus tanda // di depannya):
-    //   { pola: /\bTS\b/i, label: "GUNTUR" },
+    // Contoh: { kode: "TS", label: "GUNTUR" },
+    //   (hati-hati: kode pendek seperti "TS" atau "RA" juga ada di kolom cuaca yang lalu,
+    //    jadi tulis kode selengkap mungkin, dan taruh di paling bawah.)
+    //
+    // Istilah: SI=ringan, Mod=sedang, Heavy=lebat | RA=hujan, DZ=gerimis, SH=hujan lokal (shower)
+    //          TS=badai petir, Re=baru saja/habis, SV=langit terlihat, S inv=langit tidak terlihat
+    //
+    // PERHATIAN "Inter" & "Cns": di standar WMO, Inter = berselang (berhenti-berhenti) dan
+    // Cns = terus-menerus. Kalau di tempatmu artinya terbalik, cukup tukar 2 teks di bawah ini:
+    var TXT_INTER = "BERHENTI-BERHENTI";
+    var TXT_CNS   = "TERUS-MENERUS";
+
     var KAMUS_CUACA_KHUSUS = [
-      // ---- FENOMENA PENGLIHATAN (prioritas tinggi) ----
-      { pola: /\bsmoke\b/i,                 label: "KABUT ASAP" },
-      { pola: /\bfog\b/i,                   label: "KABUT TEBAL" },
-      { pola: /\bmist\b/i,                  label: "HALIMUN" },
-      { pola: /\bhaze\b/i,                  label: "UDARA KABUR" },
+      // ---- BADAI PETIR (prioritas tertinggi) ----
+      { kode: "Heavy TS no HA+RA",      label: "HUJAN PETIR LEBAT" },
+      { kode: "SI/Mod TS no HA+RA",     label: "HUJAN PETIR RINGAN/SEDANG" },
+      { kode: "Mod/heavy RA re TS",     label: "HUJAN SEDANG/LEBAT, HABIS GUNTUR" },
+      { kode: "SI RA re TS",            label: "HUJAN RINGAN, HABIS GUNTUR" },
+      { kode: "TS no prec",             label: "GUNTUR" },
 
-      // ---- PETIR / HUJAN ----
-      { pola: /\blightning\b/i,             label: "PETIR" },
-      { pola: /prec\s*in\s*sight\s*1[45]\b/i, label: "HUJAN JAUH" },   // Prec in sight 14 & 15
+      // ---- HUJAN LOKAL (SHOWER) ----
+      { kode: "Violent RA SH",          label: "HUJAN LOKAL SANGAT LEBAT" },
+      { kode: "Mod/heavy RA SH",        label: "HUJAN LOKAL SEDANG/LEBAT" },
+      { kode: "SI RA SH",               label: "HUJAN LOKAL RINGAN" },
 
-      // >>> TAMBAH KODE CUACA BARU DI SINI <<<
-      // { pola: /\bTS\b/i, label: "GUNTUR" },
+      // ---- HUJAN ----
+      { kode: "Inter heavy RA",         label: "HUJAN LEBAT " + TXT_INTER },
+      { kode: "Cns heavy RA",           label: "HUJAN LEBAT " + TXT_CNS },
+      { kode: "Inter mod RA",           label: "HUJAN SEDANG " + TXT_INTER },
+      { kode: "Cns mod RA",             label: "HUJAN SEDANG " + TXT_CNS },
+      { kode: "Inter SI RA",            label: "HUJAN RINGAN " + TXT_INTER },
+      { kode: "Cns SI RA",              label: "HUJAN RINGAN " + TXT_CNS },
+
+      // ---- GERIMIS ----
+      { kode: "Inter heavy DZ",         label: "GERIMIS LEBAT " + TXT_INTER },
+      { kode: "Cns heavy DZ",           label: "GERIMIS LEBAT " + TXT_CNS },
+      { kode: "Inter mod DZ",           label: "GERIMIS SEDANG " + TXT_INTER },
+      { kode: "Cns mod DZ",             label: "GERIMIS SEDANG " + TXT_CNS },
+      { kode: "Inter SI DZ",            label: "GERIMIS RINGAN " + TXT_INTER },
+      { kode: "Cns SI DZ",              label: "GERIMIS RINGAN " + TXT_CNS },
+
+      // ---- HABIS / SETELAH (Re = recent) ----
+      { kode: "Re TS",                  label: "HABIS GUNTUR" },
+      { kode: ["Re SH of RA", "Re SH or RA"], label: "HABIS HUJAN LOKAL" },
+      { kode: "Re RA",                  label: "HABIS HUJAN" },
+      { kode: "Re DZ",                  label: "HABIS GERIMIS" },
+      { kode: "Re Fog",                 label: "HABIS KABUT" },
+
+      // ---- KABUT (SV = langit terlihat, S inv = langit tidak terlihat) ----
+      { kode: "Fog SV thicker",         label: "KABUT MENEBAL (LANGIT TERLIHAT)" },
+      { kode: "Fog S inv thicker",      label: "KABUT MENEBAL (LANGIT TIDAK TERLIHAT)" },
+      { kode: "Fog SV thinner",         label: "KABUT MENIPIS (LANGIT TERLIHAT)" },
+      { kode: "Fog S inv thinner",      label: "KABUT MENIPIS (LANGIT TIDAK TERLIHAT)" },
+      { kode: "Fog SV unch",            label: "KABUT TETAP (LANGIT TERLIHAT)" },
+      { kode: "Fog S inv unch",         label: "KABUT TETAP (LANGIT TIDAK TERLIHAT)" },
+
+      // ---- KILAT & HUJAN JAUH ----
+      { kode: "Lightning",              label: "KILAT" },
+      { kode: ["Prec in sight 14", "Prec in sight 15", "Prec in sight 16"], label: "HUJAN JAUH" },
+
+      // ---- KABUT ASAP / UDARA KABUR / HALIMUN ----
+      { kode: "Smoke",                  label: "KABUT ASAP" },
+      { kode: "Haze",                   label: "UDARA KABUR" },
+      { kode: "Mist",                   label: "HALIMUN" },
+      { kode: "Fog",                    label: "KABUT TEBAL" },   // tulisan "Fog" saja (tanpa keterangan)
+
+      // >>> TAMBAH KODE CUACA BARU DI SINI (di atas bagian awan) <<<
 
       // ---- AWAN (prioritas paling rendah) ----
-      { pola: /cld\s*unch\b/i,              label: "BERAWAN" },         // Cld unch
-      { pola: /cld\s*incr?\b/i,             label: "BERAWAN" }          // Cld incr
+      { kode: ["Cld decr", "Cld unch", "Cld incr"], label: "BERAWAN" }
     ];
+
+    // Ubah tulisan kode jadi pola pencarian (otomatis, tidak perlu diubah)
+    function buatPola(kode) {
+      var SP = "[ \\u00a0]*";                              // spasi opsional
+      var p = kode.trim()
+        .replace(/\s*([+\/])\s*/g, "$1")                   // rapikan spasi di sekitar "+" dan "/"
+        .replace(/[.*?^${}()|[\]\\]/g, "\\$&")             // amankan karakter khusus
+        .replace(/\s+/g, "@@S@@")                          // tandai spasi biasa
+        .replace(/\+/g, "@@P@@")
+        .replace(/\//g, "@@L@@")
+        .replace(/@@S@@/g, "[ \\u00a0]+")                  // spasi = 1 spasi atau lebih
+        .replace(/@@P@@/g, SP + "\\+" + SP)                // "+" boleh ada spasi
+        .replace(/@@L@@/g, SP + "\\/" + SP);               // "/" boleh ada spasi
+      return new RegExp("\\b" + p + "\\b", "i");
+    }
+    // Pola dibuat sekali saja saat halaman dimuat
+    var DAFTAR_POLA = [];
+    KAMUS_CUACA_KHUSUS.forEach(function(item) {
+      var daftarKode = Array.isArray(item.kode) ? item.kode : [item.kode];
+      daftarKode.forEach(function(k) {
+        DAFTAR_POLA.push({ pola: buatPola(k), label: item.label });
+      });
+    });
 
     // Cari kondisi cuaca khusus di SELURUH blok 4 baris (dicari sebagai teks,
     // jadi tidak bergantung kolom keberapa katanya nongol).
     // blokBarisRaw = array of string, isinya baris-baris mentah (belum di-split tab) dari 1 blok observasi.
     function cariCuacaKhusus(blokBarisRaw) {
       var gabunganTeks = blokBarisRaw.join(" \n ");
-      for (var i = 0; i < KAMUS_CUACA_KHUSUS.length; i++) {
-        if (KAMUS_CUACA_KHUSUS[i].pola.test(gabunganTeks)) {
-          return KAMUS_CUACA_KHUSUS[i].label;
+      for (var i = 0; i < DAFTAR_POLA.length; i++) {
+        if (DAFTAR_POLA[i].pola.test(gabunganTeks)) {
+          return DAFTAR_POLA[i].label;
         }
       }
       return null; // tidak ada kondisi cuaca khusus ditemukan
