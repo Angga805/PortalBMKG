@@ -24,15 +24,13 @@
     margin: 0; height: 100%; overflow: hidden;
     font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  :root { --bg-image: url("peta-latar.jpg"); }
-  body {
+    body {
     position: relative;
     background-color: #1f4c51;
     background-image:
       linear-gradient(to bottom, rgba(0,0,0,0) 65%, rgba(0,0,0,.5) 100%),
-      var(--bg-image),
       radial-gradient(ellipse 80% 70% at 60% 40%, #4a8688 0%, #2f6a6e 45%, #1a4045 100%);
-    background-size: cover, cover, cover;
+    background-size: cover, cover;
     background-position: center;
     background-repeat: no-repeat;
   }
@@ -41,7 +39,8 @@
     background: radial-gradient(ellipse 45% 55% at 50% 52%, rgba(10,35,40,.35), transparent 70%);
   }
 
-  #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+         object-fit: cover; object-position: center; }
 
   .stage { position: relative; z-index: 1; height: 100%; display: grid; place-items: center; }
 
@@ -293,7 +292,8 @@
 </style>
 </head>
 <body>
-  <canvas id="map" aria-hidden="true"></canvas>
+  <!-- LATAR: ganti isi src dengan foto Anda (mis. "foto-saya.jpg" atau URL) -->
+  <img id="map" src="BMKG-H.-Asan.webp" alt="" aria-hidden="true">
 
   <div class="stage">
 
@@ -346,7 +346,7 @@
     </div>
   </div>
 
-  <!-- Panel 4 pilihan -->
+  <!-- Panel 4 pilihan/menu/sub pilihan dari 3 pilihan utama -->
   <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" aria-hidden="true">
     <button class="panel-close" id="panelClose" type="button" aria-label="Tutup">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -362,7 +362,7 @@
   <div class="wave"></div>
 
 <script>
-  // Jeda (ms) sebelum menu menutup otomatis setelah mouse keluar. 0 = langsung.
+  // Jeda (ms/milisecond) sebelum menu menutup otomatis setelah mouse keluar. 0 = langsung.
   const CLOSE_DELAY = 250;
 
   const hub = document.getElementById('hub');
@@ -500,175 +500,6 @@
     btn.addEventListener('click', () => openPanel(btn.dataset.panel, btn)));
   panelClose.addEventListener('click', closePanel);
   panel.addEventListener('click', (e) => { if (e.target === panel || e.target === panelGrid) closePanel(); });
-</script>
-
-<script>
-/* ===== Latar peta kepulauan Indonesia (digambar di canvas, tanpa file gambar) ===== */
-(function () {
-  const cv = document.getElementById('map');
-  const ctx = cv.getContext('2d');
-
-  const RAW = [
-    // Sumatra
-    [[95.25,5.55],[95.9,5.6],[96.5,5.25],[97.4,5.25],[97.9,4.6],[98.3,4.0],[98.7,3.7],[99.5,3.2],[100.1,2.6],[100.6,2.2],[101.3,2.1],[101.9,1.6],[102.5,1.3],[103.1,0.9],[103.6,0.4],[103.8,-0.3],[103.6,-0.9],[104.1,-1.5],[104.6,-2.0],[104.9,-2.6],[105.4,-2.9],[106.0,-3.1],[106.1,-3.7],[105.8,-4.5],[105.9,-5.4],[105.7,-5.85],[105.2,-5.9],[104.7,-5.8],[104.4,-5.3],[103.9,-4.9],[103.3,-4.4],[102.7,-4.0],[102.2,-3.6],[101.7,-3.1],[101.3,-2.6],[100.9,-2.0],[100.6,-1.3],[100.4,-0.6],[100.1,-0.2],[99.6,0.2],[99.1,0.8],[98.8,1.4],[98.3,2.0],[97.8,2.6],[97.4,3.1],[96.8,3.6],[96.3,4.1],[95.6,4.8]],
-    // Semenanjung Malaya (bagian selatan)
-    [[100.1,6.3],[101.5,6.8],[102.3,6.2],[103.2,5.0],[103.5,3.4],[103.5,2.4],[104.2,1.4],[103.5,1.3],[102.3,2.0],[101.2,3.0],[100.6,4.2],[100.3,5.6]],
-    // Jawa
-    [[105.2,-6.8],[105.4,-6.2],[105.9,-5.95],[106.4,-6.0],[106.9,-6.1],[107.5,-6.0],[108.3,-6.3],[108.8,-6.6],[109.5,-6.8],[110.4,-6.9],[111.0,-6.5],[111.5,-6.6],[112.2,-6.9],[112.8,-7.2],[113.4,-7.7],[114.0,-7.7],[114.4,-7.8],[114.5,-8.3],[114.4,-8.75],[113.6,-8.5],[112.8,-8.4],[111.9,-8.3],[110.9,-8.2],[110.1,-8.0],[109.0,-7.7],[108.3,-7.8],[107.6,-7.8],[106.8,-7.4],[106.4,-7.3],[105.6,-7.0]],
-    [[112.7,-6.95],[113.6,-6.9],[114.1,-7.1],[113.4,-7.2]],
-    // Bali, Lombok, Sumbawa, Flores, Sumba, Timor, Alor, Wetar
-    [[114.5,-8.2],[115.1,-8.1],[115.7,-8.2],[115.7,-8.7],[115.2,-8.85],[114.6,-8.7]],
-    [[115.9,-8.4],[116.4,-8.3],[116.7,-8.5],[116.6,-8.9],[116.1,-8.9],[115.9,-8.7]],
-    [[116.8,-8.5],[117.5,-8.3],[118.3,-8.2],[119.0,-8.3],[118.8,-8.7],[118.0,-8.9],[117.2,-9.0],[116.8,-8.8]],
-    [[119.8,-8.5],[120.6,-8.4],[121.5,-8.4],[122.4,-8.2],[123.0,-8.3],[122.8,-8.8],[121.8,-8.9],[120.8,-8.8],[120.0,-8.7]],
-    [[118.9,-9.4],[119.8,-9.4],[120.8,-9.7],[120.9,-10.1],[120.0,-10.3],[119.2,-9.9]],
-    [[123.5,-10.3],[123.8,-9.4],[124.5,-9.2],[125.1,-9.2],[126.0,-8.9],[127.1,-8.4],[127.3,-8.6],[126.3,-9.2],[125.2,-9.7],[124.3,-10.2]],
-    [[124.4,-8.2],[125.0,-8.2],[125.0,-8.5],[124.4,-8.4]],
-    [[125.9,-7.6],[126.7,-7.6],[126.7,-7.9],[125.9,-7.9]],
-    // Kalimantan
-    [[109.65,2.05],[110.5,1.7],[111.3,2.3],[112.1,3.0],[113.0,3.2],[113.8,4.0],[114.5,4.9],[115.2,5.4],[115.9,5.8],[116.1,6.2],[116.8,7.0],[117.3,7.0],[117.7,6.3],[117.5,5.8],[118.1,5.8],[119.2,5.4],[118.6,4.5],[117.9,4.2],[118.0,3.5],[117.7,3.0],[117.3,2.6],[118.0,2.3],[118.9,1.0],[118.8,0.3],[117.9,0.7],[117.5,-0.5],[117.4,-0.9],[116.8,-1.0],[116.5,-1.6],[116.2,-2.2],[116.3,-3.0],[116.2,-3.7],[116.0,-4.0],[115.5,-3.9],[114.9,-4.2],[114.5,-3.8],[114.4,-3.3],[113.7,-3.4],[113.0,-3.2],[112.4,-3.4],[111.6,-3.5],[110.9,-3.1],[110.4,-3.0],[110.2,-2.4],[110.0,-1.6],[109.5,-0.9],[109.0,-0.4],[108.9,0.4],[109.1,1.0],[109.4,1.7]],
-    // Sulawesi
-    [[119.8,0.0],[120.3,0.85],[120.9,1.3],[121.7,1.0],[122.4,0.85],[123.2,0.55],[124.0,0.9],[124.6,1.6],[125.2,1.65],[125.0,1.2],[124.4,0.45],[123.4,0.3],[122.5,0.45],[121.7,0.4],[120.9,0.3],[120.6,-0.3],[120.6,-1.0],[121.3,-0.9],[121.9,-0.8],[122.5,-0.6],[123.2,-0.85],[123.3,-1.15],[122.7,-1.45],[122.1,-1.6],[121.6,-1.9],[121.4,-2.5],[121.3,-2.8],[122.1,-3.0],[122.6,-3.6],[123.0,-4.4],[122.9,-5.0],[122.4,-5.4],[121.9,-4.9],[121.5,-4.4],[121.0,-3.9],[120.5,-3.4],[120.4,-4.0],[120.3,-4.6],[120.4,-5.4],[120.4,-5.6],[119.6,-5.5],[119.4,-5.0],[119.5,-4.0],[119.4,-3.5],[118.9,-3.0],[118.9,-2.5],[119.3,-2.2],[119.6,-1.4],[119.7,-0.8]],
-    [[122.6,-4.5],[123.2,-4.9],[123.0,-5.4],[122.7,-5.0]],
-    // Papua
-    [[130.9,-0.9],[131.3,-0.4],[132.0,-0.35],[132.8,-0.4],[133.6,-0.7],[134.1,-0.9],[134.0,-1.5],[133.9,-2.0],[134.3,-2.6],[134.7,-3.4],[135.5,-3.4],[136.0,-2.6],[136.8,-2.2],[137.6,-1.6],[138.5,-1.7],[139.3,-2.2],[140.3,-2.4],[141.0,-2.6],[141.0,-9.1],[140.4,-8.3],[139.9,-8.1],[139.0,-8.2],[138.0,-8.4],[137.8,-7.6],[138.0,-7.0],[137.6,-5.9],[136.8,-5.0],[136.0,-4.5],[135.0,-4.3],[134.0,-4.1],[133.6,-3.7],[132.8,-3.5],[132.5,-3.9],[132.0,-3.3],[132.8,-3.0],[133.4,-2.5],[132.5,-2.5],[131.8,-2.7],[131.3,-1.6]],
-    [[130.3,-0.2],[131.2,-0.2],[131.0,-0.6],[130.4,-0.5]],
-    [[129.7,-1.8],[130.7,-1.8],[130.5,-2.1],[129.8,-2.1]],
-    [[135.8,-0.8],[136.2,-0.9],[136.2,-1.3],[135.9,-1.1]],
-    [[136.0,-1.6],[137.9,-1.6],[137.9,-1.9],[136.0,-1.9]],
-    // Maluku
-    [[127.8,2.0],[128.3,2.1],[128.6,1.6],[128.1,1.2],[128.5,0.9],[128.7,0.2],[128.4,-0.3],[128.0,-0.7],[127.6,-0.5],[127.9,0.0],[127.5,0.5],[127.7,1.0],[127.5,1.4]],
-    [[128.0,-3.1],[129.0,-2.9],[130.0,-3.0],[130.8,-3.0],[130.5,-3.4],[129.4,-3.4],[128.3,-3.8],[128.0,-3.4]],
-    [[126.5,-3.3],[127.2,-3.2],[127.5,-3.6],[126.9,-3.9],[126.5,-3.7]],
-    [[131.2,-7.2],[131.8,-7.5],[131.8,-8.3],[131.3,-8.0]],
-    [[132.6,-5.5],[132.9,-5.5],[132.9,-5.9],[132.6,-5.9]],
-    [[134.0,-5.5],[134.6,-5.6],[134.6,-6.8],[134.1,-6.9]],
-    // Pulau-pulau di barat & tengah
-    [[97.4,1.5],[97.9,1.2],[97.7,0.6],[97.4,1.0]],
-    [[98.7,-0.9],[99.3,-1.5],[98.9,-1.8],[98.6,-1.3]],
-    [[99.5,-2.0],[100.0,-2.7],[100.2,-3.0],[99.6,-2.6]],
-    [[105.1,-1.5],[106.8,-1.6],[106.7,-2.9],[105.7,-2.5]],
-    [[107.5,-2.5],[108.3,-2.6],[108.2,-3.3],[107.6,-3.2]]
-  ];
-
-  const LABELS = [
-    ['SUMATERA', 100.0, -0.2, -42], ['KALIMANTAN', 113.6, 0.0, 0], ['SULAWESI', 120.2, -2.3, -78],
-    ['PAPUA', 138.2, -4.7, 6], ['JAWA', 109.6, -7.35, 4], ['MALUKU', 128.8, -1.6, 0], ['NUSA TENGGARA', 121.2, -9.7, 0]
-  ];
-
-  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function chaikin(p) {
-    const o = [];
-    for (let i = 0; i < p.length; i++) {
-      const a = p[i], b = p[(i + 1) % p.length];
-      o.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]);
-    }
-    return o;
-  }
-  function rough(p, r, levels) {
-    for (let k = 0; k < levels; k++) {
-      const o = [];
-      for (let i = 0; i < p.length; i++) {
-        const a = p[i], b = p[(i + 1) % p.length];
-        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-        const amp = len * 0.22 * (r() * 2 - 1);
-        o.push(a, [(a[0] + b[0]) / 2 - dy / len * amp, (a[1] + b[1]) / 2 + dx / len * amp]);
-      }
-      p = o;
-    }
-    return p;
-  }
-  const POLYS = RAW.map((p, i) => rough(chaikin(chaikin(p)), rng(i * 977 + 13), 2));
-
-  let W, H, dpr, layer;
-
-  function build() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-
-    const s = Math.min(W * 0.92 / 48, H * 0.62 / 18.5);
-    const cx = W / 2, cy = H * 0.56, lon0 = 118, lat0 = -2.2;
-    const P = (lo, la) => [cx + (lo - lon0) * s, cy - (la - lat0) * s];
-
-    const path = new Path2D();
-    for (const poly of POLYS) {
-      poly.forEach(([lo, la], i) => { const [x, y] = P(lo, la); i ? path.lineTo(x, y) : path.moveTo(x, y); });
-      path.closePath();
-    }
-
-    layer = document.createElement('canvas');
-    layer.width = W * dpr; layer.height = H * dpr;
-    const l = layer.getContext('2d');
-    l.scale(dpr, dpr);
-    l.lineJoin = 'round'; l.lineCap = 'round';
-
-    // 1) grid koordinat
-    l.save();
-    l.strokeStyle = 'rgba(255,255,255,.08)'; l.lineWidth = 1; l.setLineDash([2, 7]);
-    l.beginPath();
-    for (let lo = 90; lo <= 145; lo += 5) { const x = P(lo, 0)[0]; l.moveTo(x, 0); l.lineTo(x, H); }
-    for (let la = -15; la <= 10; la += 5) { const y = P(0, la)[1]; l.moveTo(0, y); l.lineTo(W, y); }
-    l.stroke();
-    l.restore();
-
-    // 2) paparan laut dangkal
-    [[3.0, .05], [2.0, .07], [1.2, .10], [0.7, .14]].forEach(([w, a]) => {
-      l.strokeStyle = `rgba(150,225,210,${a})`; l.lineWidth = w * s; l.stroke(path);
-    });
-
-    // 3) alas daratan + bayangan
-    l.save();
-    l.shadowColor = 'rgba(0,15,20,.55)'; l.shadowBlur = s * 0.6; l.shadowOffsetY = s * 0.3;
-    l.fillStyle = '#7a5c36'; l.fill(path);
-    l.restore();
-
-    // 4) relief
-    l.save();
-    l.clip(path);
-    [[1.7, '#8b6d3f'], [1.25, '#a08550'], [0.85, '#b5a068'], [0.55, '#b9c882'], [0.3, '#a3d095'], [0.14, '#c9e6b0']]
-      .forEach(([d, c]) => { l.strokeStyle = c; l.lineWidth = 2 * d * s; l.stroke(path); });
-    const hs = l.createLinearGradient(0, 0, W, H);
-    hs.addColorStop(0, 'rgba(255,255,255,.20)'); hs.addColorStop(1, 'rgba(0,0,0,.30)');
-    l.fillStyle = hs; l.fillRect(0, 0, W, H);
-    l.restore();
-
-    // 5) garis pantai
-    l.strokeStyle = 'rgba(255,255,255,.55)'; l.lineWidth = 1.2; l.stroke(path);
-
-    // 6) nama pulau
-    l.save();
-    l.textAlign = 'center'; l.textBaseline = 'middle';
-    l.font = `600 ${Math.max(10, s * 0.36)}px Inter, system-ui, sans-serif`;
-    if ('letterSpacing' in l) l.letterSpacing = (s * 0.1) + 'px';
-    l.fillStyle = 'rgba(255,255,255,.62)';
-    l.shadowColor = 'rgba(0,20,25,.7)'; l.shadowBlur = 4;
-    for (const [t, lo, la, rot] of LABELS) {
-      const [x, y] = P(lo, la);
-      l.save(); l.translate(x, y); l.rotate(rot * Math.PI / 180); l.fillText(t, 0, 0); l.restore();
-    }
-    l.restore();
-
-    // 7) skala derajat
-    l.save();
-    l.font = `500 ${Math.max(9, s * 0.28)}px ui-monospace, Menlo, monospace`;
-    l.fillStyle = 'rgba(255,255,255,.38)'; l.textAlign = 'center';
-    for (let lo = 95; lo <= 140; lo += 5) l.fillText(lo + '°E', P(lo, 0)[0], H - 16);
-    l.textAlign = 'left';
-    for (let la = 5; la >= -10; la -= 5) l.fillText(la === 0 ? '0°' : Math.abs(la) + '°' + (la > 0 ? 'U' : 'S'), 14, P(0, la)[1] - 4);
-    l.restore();
-  }
-
-  function draw() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(layer, 0, 0);
-  }
-
-  let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); draw(); }, 150); });
-  build(); draw();
-})();
 </script>
 </body>
 </html>
