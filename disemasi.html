@@ -9,8 +9,25 @@
   
   <style>
     body {
-      background-color: #f4f6f9;
+      background-color: #f4f6f9; /* warna cadangan kalau gambar gagal dimuat */
       font-family: Arial, Helvetica, sans-serif;
+
+      /* ===== LATAR BELAKANG FOTO/GAMBAR =====
+         Ganti "background.jpg" dengan nama file fotomu (taruh satu folder dengan file ini),
+         atau pakai link gambar, contoh: url("https://situs.com/foto.jpg") */
+      background-image: url("BMKG-H.-Asan.webp");
+      background-size: cover;        /* gambar memenuhi layar */
+      background-position: center;   /* gambar di tengah */
+      background-repeat: no-repeat;
+      background-attachment: fixed;  /* gambar diam saat halaman di-scroll */
+      min-height: 100vh;
+    }
+
+    /* Footer diberi latar putih transparan supaya tulisan tetap terbaca di atas foto */
+    footer {
+      background-color: rgba(255, 255, 255, 0.85);
+      border-radius: 8px;
+      padding-top: 10px;
     }
     
     /* Header simpel aja */
@@ -65,6 +82,12 @@
       <div class="d-flex align-items-center">
         <img src="LogoBMKG.png" alt="Logo BMKG" width="40" height="40" class="me-2">
         <h4 class="m-0 text-primary fw-bold">Diseminasi WhatsApp</h4>
+
+        <!-- ===== TOMBOL KEMBALI =====
+             Ganti isi href sesuai tujuan, contoh: href="index.html" atau href="https://situsmu.com".
+             Kalau mau kembali ke halaman sebelumnya di riwayat browser, pakai:
+             href="javascript:history.back()" -->
+        <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
       </div>
     </div>
   </nav>
