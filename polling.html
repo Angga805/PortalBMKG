@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="LogoBMKG.png">
+  <title>Polling Layanan Cuaca</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: #f4f6f9 url("BMKG-H.-Asan.webp") center / cover no-repeat fixed;
+      min-height: 100vh;
+    }
+    footer { background: rgba(255,255,255,0.85); border-radius: 8px; padding-top: 10px; }
+    .card { border: none; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+
+    .opsi {
+      position: relative; overflow: hidden; width: 100%; text-align: left;
+      background: #fff; border: 1.5px solid #dee2e6; border-radius: 8px;
+      padding: 12px 15px; margin-bottom: 10px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .opsi:hover { border-color: #0d6efd; }
+    .opsi .isi {
+      position: absolute; inset: 0 auto 0 0; width: 0;
+      background: #cfe8dc; transition: width 0.6s ease;
+    }
+    .opsi span { position: relative; }
+    .opsi .angka { font-size: 14px; font-weight: bold; color: #144d37; opacity: 0; transition: opacity 0.3s; }
+    .sudah-pilih .angka { opacity: 1; }
+    .opsi.pilihanku { border: 2px solid #144d37; }
+    .opsi.pilihanku .nama::after { content: " ✓"; color: #144d37; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar bg-white border-bottom py-3 mb-4">
+    <div class="container">
+      <img src="LogoBMKG.png" alt="Logo BMKG" width="40" height="40" class="me-2">
+      <h4 class="m-0 text-primary fw-bold">Polling BMKG Kotim</h4>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7">
+        <div class="card">
+          <div class="card-header bg-white fw-bold text-primary" id="txtPertanyaan"></div>
+          <div class="card-body">
+            <p class="text-muted small">Klik salah satu pilihan. Salah pilih? Klik pilihan lain atau tombol Ganti Pilihan.</p>
+            <div id="daftarOpsi"></div>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <span id="txtTotal" class="text-muted">0 suara</span>
+              <div class="d-flex gap-2">
+                <button id="btnGanti" class="btn btn-outline-primary btn-sm d-none">Ganti Pilihan</button>
+                <button id="btnReset" class="btn btn-outline-danger btn-sm d-none">Reset</button>
+              </div>
+            </div>
+            <div id="alertInfo" class="alert alert-info mt-3 d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted mt-5 pb-4">
+    <small>© 2026 - Dibuat untuk internal BMKG Kotawaringin Timur</small>
+  </footer>
+
+  <script>
+    // ===== PENGATURAN =====
+    var PERTANYAAN = "Bagaimana kepuasan Anda terhadap informasi cuaca BMKG Kotim?";
+    var PILIHAN = ["Sangat puas", "Puas", "Cukup", "Kurang puas"];
+    var KUNCI = "polling_bmkg_kotim_1";   // ganti kalau bikin polling baru
+
+    // Isi dengan alamat Realtime Database Firebase milikmu (tanpa garis miring di akhir)
+    var DB = "https://polling-bmkg-kotim-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    // Buka halaman dengan akhiran #admin untuk melihat hasil + tombol Reset
+    var ADMIN = location.hash === "#admin";
+
+    var URL_VOTES = DB + "/" + KUNCI + "/votes";
+    var daftarOpsi = document.getElementById('daftarOpsi');
+    var btnGanti = document.getElementById('btnGanti');
+    var btnReset = document.getElementById('btnReset');
+    var alertInfo = document.getElementById('alertInfo');
+    var votes = {};   // { idPemilih: nomorPilihan }
+
+    // ID unik tiap browser, supaya satu perangkat = satu suara
+    var myId = localStorage.getItem("polling_id");
+    if (!myId) {
+      myId = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem("polling_id", myId);
+    }
+
+    function info(pesan) {
+      alertInfo.textContent = pesan;
+      alertInfo.classList.toggle('d-none', !pesan);
+    }
+
+    // Ambil semua suara dari server
+    function muat() {
+      return fetch(URL_VOTES + ".json")
+        .then(function(r) { return r.json(); })
+        .then(function(d) { votes = d || {}; info(""); tampilHasil(); })
+        .catch(function() { info("Gagal terhubung ke server. Cek koneksi internet."); });
+    }
+
+    // Kirim / ganti suara (method null = hapus suara)
+    function kirim(i) {
+      var hapus = (i === null);
+      if (hapus) delete votes[myId]; else votes[myId] = i;
+      tampilHasil();
+      fetch(URL_VOTES + "/" + myId + ".json", {
+        method: hapus ? "DELETE" : "PUT",
+        body: hapus ? null : JSON.stringify(i)
+      }).catch(function() { info("Suara gagal terkirim. Coba lagi."); });
+    }
+
+    function tampilHasil() {
+      var jumlah = PILIHAN.map(function() { return 0; });
+      Object.keys(votes).forEach(function(k) {
+        if (jumlah[votes[k]] !== undefined) jumlah[votes[k]]++;
+      });
+      var total = jumlah.reduce(function(a, b) { return a + b; }, 0);
+      var mine = (votes[myId] === undefined) ? null : votes[myId];
+      var tampil = mine !== null || ADMIN;
+
+      daftarOpsi.classList.toggle('sudah-pilih', tampil);
+      Array.prototype.forEach.call(daftarOpsi.children, function(tombol, i) {
+        var persen = total ? Math.round(jumlah[i] / total * 100) : 0;
+        tombol.querySelector('.isi').style.width = tampil ? persen + "%" : "0";
+        tombol.querySelector('.angka').textContent = persen + "% (" + jumlah[i] + " suara)";
+        tombol.classList.toggle('pilihanku', mine === i);
+      });
+      document.getElementById('txtTotal').textContent = total + " suara";
+      btnGanti.classList.toggle('d-none', mine === null);
+      btnReset.classList.toggle('d-none', !ADMIN);
+    }
+
+    // Buat tombol pilihan
+    document.getElementById('txtPertanyaan').textContent = PERTANYAAN;
+    PILIHAN.forEach(function(teks, i) {
+      var b = document.createElement('button');
+      b.type = "button";
+      b.className = "opsi";
+      b.innerHTML = '<span class="isi"></span><span class="nama"></span><span class="angka"></span>';
+      b.querySelector('.nama').textContent = teks;
+      b.addEventListener('click', function() { if (votes[myId] !== i) kirim(i); });
+      daftarOpsi.appendChild(b);
+    });
+
+    // Ganti Pilihan: tarik suara, boleh memilih lagi
+    btnGanti.addEventListener('click', function() { kirim(null); info("Silakan pilih lagi."); });
+
+    // Reset (hanya admin): hapus semua suara
+    btnReset.addEventListener('click', function() {
+      if (!confirm("Hapus SEMUA suara?")) return;
+      fetch(URL_VOTES + ".json", { method: "DELETE" }).then(function() { votes = {}; tampilHasil(); info("Hasil polling sudah direset."); });
+    });
+
+    muat();
+    setInterval(muat, 10000);   // perbarui hasil tiap 10 detik
+    window.addEventListener('hashchange', function() { location.reload(); });
+  </script>
+</body>
+</html>
