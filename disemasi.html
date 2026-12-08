@@ -245,16 +245,38 @@
       return rawJarak + " KM";
     }
 
-    // ================== KONDISI CUACA KHUSUS (Mist/Smoke/Haze/Fog dkk) ==================
-    // Kamus kata kunci cuaca khusus -> teks yang ditampilkan.
-    // Urutan array = urutan prioritas kalau ada lebih dari satu kata kunci ketemu sekaligus.
-    // Tinggal tambah baris baru di sini kalau mau menambah kondisi lain di masa depan,
-    // tidak perlu ubah logika pencarian.
+    // ================== KAMUS KODE CUACA (ME48) ==================
+    // Setiap baris = 1 kode cuaca dari dropdown ME48 -> teks yang tampil di WhatsApp.
+    //   pola  : kata kunci yang dicari di SELURUH 4 baris data (huruf besar/kecil tidak berpengaruh)
+    //   label : teks yang ditampilkan di pesan
+    // URUTAN = PRIORITAS. Yang paling atas dicek duluan, jadi fenomena penting (kabut, hujan, petir)
+    // ditaruh di atas, dan kode awan (Cld unch / Cld incr) ditaruh paling bawah.
+    //
+    // >>> CARA MENAMBAH KODE CUACA BARU <<<
+    // 1. Copy salah satu baris di bawah, tempel di tempat yang diinginkan (atas = prioritas lebih tinggi).
+    // 2. Ubah "pola" sesuai tulisan di ME48. Pakai \b di kiri-kanan supaya tidak salah cocok,
+    //    pakai \s* kalau antar kata bisa ada spasi.
+    // 3. Ubah "label" jadi teks yang mau ditampilkan.
+    // 4. Jangan lupa koma di akhir baris (kecuali baris terakhir).
+    // Contoh menambah kode TS = GUNTUR (hapus tanda // di depannya):
+    //   { pola: /\bTS\b/i, label: "GUNTUR" },
     var KAMUS_CUACA_KHUSUS = [
-      { pola: /\bsmoke\b/i, label: "KABUT ASAP" },
-      { pola: /\bfog\b/i,   label: "KABUT TEBAL" },
-      { pola: /\bmist\b/i,  label: "KABUT" },
-      { pola: /\bhaze\b/i,  label: "UDARA KABUR" }
+      // ---- FENOMENA PENGLIHATAN (prioritas tinggi) ----
+      { pola: /\bsmoke\b/i,                 label: "KABUT ASAP" },
+      { pola: /\bfog\b/i,                   label: "KABUT TEBAL" },
+      { pola: /\bmist\b/i,                  label: "HALIMUN" },
+      { pola: /\bhaze\b/i,                  label: "UDARA KABUR" },
+
+      // ---- PETIR / HUJAN ----
+      { pola: /\blightning\b/i,             label: "PETIR" },
+      { pola: /prec\s*in\s*sight\s*1[45]\b/i, label: "HUJAN JAUH" },   // Prec in sight 14 & 15
+
+      // >>> TAMBAH KODE CUACA BARU DI SINI <<<
+      // { pola: /\bTS\b/i, label: "GUNTUR" },
+
+      // ---- AWAN (prioritas paling rendah) ----
+      { pola: /cld\s*unch\b/i,              label: "BERAWAN" },         // Cld unch
+      { pola: /cld\s*incr?\b/i,             label: "BERAWAN" }          // Cld incr
     ];
 
     // Cari kondisi cuaca khusus di SELURUH blok 4 baris (dicari sebagai teks,
@@ -271,7 +293,7 @@
     }
 
     // Fungsi utama penentu cuaca:
-    // PRIORITAS 1 -> kata kunci khusus (Mist/Smoke/Haze/Fog/dst) kalau ketemu di blok
+    // PRIORITAS 1 -> kode cuaca dari KAMUS_CUACA_KHUSUS (Mist/Smoke/Prec in sight/Cld unch/dst) kalau ketemu di blok
     // PRIORITAS 2 -> kalau tidak ketemu, baru pakai logika okta seperti biasa
     function tentukanCuaca(blokBarisRaw, okta) {
       var khusus = cariCuacaKhusus(blokBarisRaw);
