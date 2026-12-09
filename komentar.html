@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="LogoBMKG.png">
+  <title>Kirim Komentar</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f4f6f9 url("BMKG-H.-Asan.webp") center / cover no-repeat fixed;
+      min-height: 100vh;
+    }
+    footer { background: rgba(255,255,255,0.85); border-radius: 8px; padding-top: 10px; }
+    .card { border: none; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar bg-white border-bottom py-3 mb-4">
+    <div class="container d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <img src="LogoBMKG.png" alt="Logo BMKG" width="40" height="40" class="me-2">
+        <h4 class="m-0 text-primary fw-bold">Komentar BMKG Kotim</h4>
+      </div>
+      <a href="portal_bmkg.html" class="btn btn-outline-primary btn-sm">← Kembali ke Portal</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-7">
+        <div class="card">
+          <div class="card-header bg-white fw-bold text-primary">Kirim Komentar / Saran</div>
+          <div class="card-body">
+            <p class="text-muted small">Tulis komentar atau saran Anda. Komentar akan diterima oleh admin.</p>
+            <textarea id="txtKomentar" class="form-control" rows="5" maxlength="500"
+                      placeholder="Ketik komentar Anda di sini..."></textarea>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <small id="txtHitung" class="text-muted">0 / 500</small>
+              <button id="btnKirim" class="btn btn-primary">Kirim</button>
+            </div>
+            <div id="alertInfo" class="alert mt-3 d-none" role="alert"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted mt-5 pb-4">
+    <small>© 2026 - Dibuat untuk internal BMKG Kotawaringin Timur</small>
+  </footer>
+
+  <script>
+    // Alamat Realtime Database Firebase (tanpa garis miring di akhir)
+    var DB = "https://polling-bmkg-kotim-default-rtdb.asia-southeast1.firebasedatabase.app";
+    var JEDA_DETIK = 10;   // jarak minimal antar kiriman dari satu browser
+
+    var txt = document.getElementById('txtKomentar');
+    var btn = document.getElementById('btnKirim');
+    var alertInfo = document.getElementById('alertInfo');
+
+    function info(pesan, jenis) {
+      alertInfo.textContent = pesan;
+      alertInfo.className = "alert mt-3 alert-" + jenis + (pesan ? "" : " d-none");
+    }
+
+    txt.addEventListener('input', function() {
+      document.getElementById('txtHitung').textContent = txt.value.length + " / 500";
+    });
+
+    btn.addEventListener('click', function() {
+      var teks = txt.value.trim();
+      if (!teks) { info("Komentar tidak boleh kosong.", "warning"); return; }
+
+      // Cegah kirim berulang terlalu cepat
+      var terakhir = 0;
+      try { terakhir = Number(localStorage.getItem("komentar_terakhir")) || 0; } catch (e) {}
+      var sisa = Math.ceil(JEDA_DETIK - (Date.now() - terakhir) / 1000);
+      if (sisa > 0) { info("Tunggu " + sisa + " detik sebelum mengirim lagi.", "warning"); return; }
+
+      btn.disabled = true;
+      fetch(DB + "/komentar.json", {
+        method: "POST",
+        body: JSON.stringify({ teks: teks, waktu: { ".sv": "timestamp" } })
+      })
+      .then(function(r) {
+        if (!r.ok) throw new Error("gagal");
+        txt.value = "";
+        document.getElementById('txtHitung').textContent = "0 / 500";
+        try { localStorage.setItem("komentar_terakhir", Date.now()); } catch (e) {}
+        info("Komentar terkirim. Terima kasih!", "success");
+      })
+      .catch(function() { info("Komentar gagal terkirim. Coba lagi.", "danger"); })
+      .then(function() { btn.disabled = false; });
+    });
+  </script>
+</body>
+</html>

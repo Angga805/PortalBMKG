@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="LogoBMKG.png">
+  <title>Isi Komentar (Admin)</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f4f6f9; min-height: 100vh; }
+    .card { border: none; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .teks { white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar bg-white border-bottom py-3 mb-4">
+    <div class="container d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <img src="LogoBMKG.png" alt="Logo BMKG" width="40" height="40" class="me-2">
+        <h4 class="m-0 text-primary fw-bold">Isi Komentar</h4>
+      </div>
+      <a href="portal_bmkg.html" class="btn btn-outline-primary btn-sm">← Kembali ke Portal</a>
+    </div>
+  </nav>
+
+  <div class="container" style="max-width: 760px;">
+
+    <!-- Form login admin -->
+    <div id="boxLogin" class="card">
+      <div class="card-header bg-white fw-bold text-primary">Login Admin</div>
+      <div class="card-body">
+        <input id="inEmail" type="email" class="form-control mb-2" placeholder="Email admin" autocomplete="username">
+        <input id="inPass" type="password" class="form-control mb-3" placeholder="Password" autocomplete="current-password">
+        <button id="btnLogin" class="btn btn-primary w-100">Masuk</button>
+        <div id="alertLogin" class="alert alert-danger mt-3 d-none"></div>
+      </div>
+    </div>
+
+    <!-- Daftar komentar -->
+    <div id="boxIsi" class="d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <strong id="txtJumlah">0 komentar</strong>
+        <div class="d-flex gap-2">
+          <button id="btnMuat" class="btn btn-outline-primary btn-sm">Muat Ulang</button>
+          <button id="btnKeluar" class="btn btn-outline-secondary btn-sm">Keluar</button>
+        </div>
+      </div>
+      <div id="daftar"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // ===== PENGATURAN =====
+    var DB = "https://polling-bmkg-kotim-default-rtdb.asia-southeast1.firebasedatabase.app";
+    // Web API Key: Firebase Console > Project settings (ikon roda gigi) > General > Web API Key
+    var API_KEY = "AIzaSyAjcXcx-evpGRLwQtxWk99upT0GBA8SPM0";
+
+    var token = null;
+    try { token = sessionStorage.getItem("admin_token"); } catch (e) {}
+
+    var boxLogin = document.getElementById('boxLogin');
+    var boxIsi = document.getElementById('boxIsi');
+    var alertLogin = document.getElementById('alertLogin');
+    var daftar = document.getElementById('daftar');
+
+    function pesanLogin(p) {
+      alertLogin.textContent = p;
+      alertLogin.classList.toggle('d-none', !p);
+    }
+
+    function tampilkan(login) {
+      boxLogin.classList.toggle('d-none', !login);
+      boxIsi.classList.toggle('d-none', login);
+    }
+
+    function keluar(pesan) {
+      token = null;
+      try { sessionStorage.removeItem("admin_token"); } catch (e) {}
+      tampilkan(true);
+      pesanLogin(pesan || "");
+    }
+
+    function login() {
+      pesanLogin("");
+      fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById('inEmail').value.trim(),
+          password: document.getElementById('inPass').value,
+          returnSecureToken: true
+        })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d.idToken) throw new Error("gagal");
+        token = d.idToken;
+        try { sessionStorage.setItem("admin_token", token); } catch (e) {}
+        document.getElementById('inPass').value = "";
+        tampilkan(false);
+        muat();
+      })
+      .catch(function() { pesanLogin("Login gagal. Cek email, password, dan Web API Key."); });
+    }
+
+    function muat() {
+      fetch(DB + "/komentar.json?auth=" + token)
+        .then(function(r) {
+          if (r.status === 401) { keluar("Sesi habis, silakan login lagi."); return null; }
+          return r.json();
+        })
+        .then(function(d) { if (d !== undefined && token) render(d || {}); })
+        .catch(function() { daftar.textContent = "Gagal memuat komentar."; });
+    }
+
+    function render(data) {
+      var daftarId = Object.keys(data).sort(function(a, b) { return (data[b].waktu || 0) - (data[a].waktu || 0); });
+      document.getElementById('txtJumlah').textContent = daftarId.length + " komentar";
+      daftar.innerHTML = "";
+      if (!daftarId.length) {
+        daftar.innerHTML = '<div class="text-muted text-center py-4">Belum ada komentar.</div>';
+        return;
+      }
+      daftarId.forEach(function(id) {
+        var k = data[id];
+        var kartu = document.createElement('div');
+        kartu.className = "card mb-3";
+        kartu.innerHTML =
+          '<div class="card-body">' +
+            '<div class="teks"></div>' +
+            '<div class="d-flex justify-content-between align-items-center mt-3">' +
+              '<small class="text-muted waktu"></small>' +
+              '<button class="btn btn-outline-danger btn-sm">Hapus</button>' +
+            '</div>' +
+          '</div>';
+        kartu.querySelector('.teks').textContent = k.teks;
+        kartu.querySelector('.waktu').textContent = k.waktu ? new Date(k.waktu).toLocaleString("id-ID") : "-";
+        kartu.querySelector('button').addEventListener('click', function() {
+          if (!confirm("Hapus komentar ini?")) return;
+          fetch(DB + "/komentar/" + id + ".json?auth=" + token, { method: "DELETE" }).then(muat);
+        });
+        daftar.appendChild(kartu);
+      });
+    }
+
+    document.getElementById('btnLogin').addEventListener('click', login);
+    document.getElementById('inPass').addEventListener('keydown', function(e) { if (e.key === "Enter") login(); });
+    document.getElementById('btnMuat').addEventListener('click', muat);
+    document.getElementById('btnKeluar').addEventListener('click', function() { keluar(""); });
+
+    if (token) { tampilkan(false); muat(); } else { tampilkan(true); }
+    setInterval(function() { if (token) muat(); }, 30000);   // perbarui otomatis tiap 30 detik
+  </script>
+</body>
+</html>
