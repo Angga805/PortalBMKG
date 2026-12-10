@@ -1,25 +1,26 @@
-<html lang="id"><head>
+<!DOCTYPE html>
+<html lang="id">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="LogoBMKG.png">
   <title>Aplikasi Diseminasi Cuaca</title>
-  
+
   <!-- Pake Bootstrap 5 dari CDN -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
-  
+
   <style>
     body {
       background-color: #f4f6f9; /* warna cadangan kalau gambar gagal dimuat */
       font-family: Arial, Helvetica, sans-serif;
 
       /* ===== LATAR BELAKANG FOTO/GAMBAR =====
-         Ganti "background.jpg" dengan nama file fotomu (taruh satu folder dengan file ini),
-         atau pakai link gambar, contoh: url("https://situs.com/foto.jpg") */
+         Ganti nama file dengan fotomu (satu folder dengan file ini) atau pakai link gambar. */
       background-image: url("BMKG-H.-Asan.webp");
-      background-size: cover;        /* gambar memenuhi layar */
-      background-position: center;   /* gambar di tengah */
+      background-size: cover;
+      background-position: center;
       background-repeat: no-repeat;
-      background-attachment: fixed;  /* gambar diam saat halaman di-scroll */
+      background-attachment: fixed;
       min-height: 100vh;
     }
 
@@ -29,8 +30,7 @@
       border-radius: 8px;
       padding-top: 10px;
     }
-    
-    /* Header simpel aja */
+
     .navbar-custom {
       background-color: #ffffff;
       border-bottom: 2px solid #e0e0e0;
@@ -57,7 +57,6 @@
       font-size: 14px;
     }
 
-    /* Bikin hasil outputnya kayak di terminal */
     .hasil-preview {
       background-color: #144d37;
       color: #ffff;
@@ -84,9 +83,7 @@
         <h4 class="m-0 text-primary fw-bold">Diseminasi WhatsApp</h4>
 
         <!-- ===== TOMBOL KEMBALI =====
-             Ganti isi href sesuai tujuan, contoh: href="index.html" atau href="https://situsmu.com".
-             Kalau mau kembali ke halaman sebelumnya di riwayat browser, pakai:
-             href="javascript:history.back()" -->
+             Ganti href sesuai tujuan, atau pakai href="javascript:history.back()" -->
         <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
       </div>
     </div>
@@ -94,7 +91,7 @@
 
   <div class="container">
     <div class="row">
-      
+
       <!-- Bagian Input Data -->
       <div class="col-md-6">
         <div class="card">
@@ -104,47 +101,25 @@
           <div class="card-body">
             <label class="form-label fw-bold">Copy-Paste dari File ME48 (TSV)</label>
             <p class="text-muted" style="font-size: 12px;">Paste minimal 4 baris data dari jam pengamatan terakhir.</p>
-            
+
             <textarea id="txtInput" class="form-control" rows="8" placeholder="Paste di sini..."></textarea>
-            
-            <!-- Tempat nampilin pesan error kalau datanya salah -->
+
             <div id="alertError" class="alert alert-danger mt-3 d-none" role="alert">
               Data error atau tidak lengkap!
             </div>
 
             <hr>
-            
+
             <label class="form-label fw-bold mt-2">Hasil Ekstrak Data:</label>
             <table class="table table-bordered tabel-info mt-2">
               <tbody>
-                <tr>
-                  <th width="40%">Jam (WIB)</th>
-                  <td id="tdJam">-</td>
-                </tr>
-                <tr>
-                  <th width="40%">Jam (UTC)</th>
-                  <td id="tdJamutc">-</td>
-                </tr>
-                <tr>
-                  <th>Jarak Pandang</th>
-                  <td id="tdJarak">-</td>
-                </tr>
-                <tr>
-                  <th>Suhu</th>
-                  <td id="tdSuhu">-</td>
-                </tr>
-                <tr>
-                  <th>Kelembaban</th>
-                  <td id="tdLembab">-</td>
-                </tr>
-                <tr>
-                  <th>Cuaca</th>
-                  <td id="tdCuaca">-</td>
-                </tr>
-                <tr>
-                  <th>Angin</th>
-                  <td id="tdAngin">-</td>
-                </tr>
+                <tr><th width="40%">Jam (WIB)</th><td id="tdJam">-</td></tr>
+                <tr><th width="40%">Jam (UTC)</th><td id="tdJamutc">-</td></tr>
+                <tr><th>Jarak Pandang</th><td id="tdJarak">-</td></tr>
+                <tr><th>Suhu</th><td id="tdSuhu">-</td></tr>
+                <tr><th>Kelembaban</th><td id="tdLembab">-</td></tr>
+                <tr><th>Cuaca</th><td id="tdCuaca">-</td></tr>
+                <tr><th>Angin</th><td id="tdAngin">-</td></tr>
               </tbody>
             </table>
 
@@ -159,20 +134,18 @@
             2. Pratinjau Pesan WhatsApp
           </div>
           <div class="card-body">
-            
+
             <div id="boxPreview" class="hasil-preview">Teks akan muncul di sini...</div>
 
-            
-
             <div class="d-flex gap-2 mt-4">
-              <button id="btnCopy" class="btn btn-primary w-50" disabled="">📋 Copy Teks</button>
-              <button id="btnShare" class="btn btn-success w-50" disabled="">📲 Share WA</button>
+              <button id="btnCopy" class="btn btn-primary w-50" disabled>📋 Copy Teks</button>
+              <button id="btnShare" class="btn btn-success w-50" disabled>📲 Share WA</button>
             </div>
 
             <div class="d-flex gap-2 mt-4">
               <p>Periksa kembali pesan yang akan dikirim sudah sesuai dengan data ME48, aplikasi bisa melakukan kesalahan.</p>
             </div>
-            
+
           </div>
         </div>
       </div>
@@ -185,16 +158,13 @@
     <small><br>Agvenditan Laprima</small>
   </footer>
 
-  <!-- SCRIPT JAVASCRIPT -->
   <script>
-    // Deklarasi variabel ngambil element dari HTML
     var txtInput = document.getElementById('txtInput');
     var alertError = document.getElementById('alertError');
     var boxPreview = document.getElementById('boxPreview');
     var btnCopy = document.getElementById('btnCopy');
     var btnShare = document.getElementById('btnShare');
-    
-    // Variabel buat nampilin data di tabel
+
     var tdJam = document.getElementById('tdJam');
     var tdJamutc = document.getElementById('tdJamutc');
     var tdJarak = document.getElementById('tdJarak');
@@ -205,23 +175,12 @@
 
     var textPesanFinal = "";
 
-    // Load nama grup dari local storage biar ga ngetik ulang terus
-    // if(localStorage.getItem('nama_grup_wa')) {
-    //   document.getElementById('txtGrup').value = localStorage.getItem('nama_grup_wa');
-    // }
-
-    // document.getElementById('txtGrup').addEventListener('keyup', function() {
-    //   localStorage.setItem('nama_grup_wa', this.value);
-    // });
-
-    // Fungsi buat dapetin tanggal sekarang format Indonesia
     function getTanggalSekarang() {
       var d = new Date();
       var bulan = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
       return d.getDate() + " " + bulan[d.getMonth()] + " " + d.getFullYear();
     }
 
-    // Fungsi buat nampilin jam sekarang WIB
     function getJamWIB() {
       var d = new Date();
       var jam = d.getHours();
@@ -236,31 +195,27 @@
       if (isNaN(jamAngka)) {
         return "-";
       }
-      
       var jamUTC = jamAngka - 7;
       if (jamUTC < 0) {
-        jamUTC = jamUTC + 24; // Menyesuaikan jika jam UTC negatif
+        jamUTC = jamUTC + 24;
       }
-
       if (jamUTC < 10) {
-        jamUTC = "0" + jamUTC; // Menambahkan angka 0 jika kurang dari 10
+        jamUTC = "0" + jamUTC;
       }
+      return jamUTC + ":00";
+    }
 
-    return jamUTC + ":00";
-  }
-
-    // Konversi arah angin dari derajat ke string
     function konversiArahAngin(derajat) {
       var arah = ["UTARA", "TIMUR LAUT", "TIMUR", "TENGGARA", "SELATAN", "BARAT DAYA", "BARAT", "BARAT LAUT"];
       var index = Math.round(derajat / 45) % 8;
       return arah[index];
     }
 
-    // Format jarak pandang: kalau di bawah 1 KM, tampilkan dalam METER; kalau 1 KM ke atas, tetap KM
+    // Di bawah 1 KM ditampilkan dalam METER
     function formatJarakPandang(rawJarak) {
       if (!rawJarak) return "-";
       var nilaiKm = parseFloat(rawJarak.replace(',', '.'));
-      if (isNaN(nilaiKm)) return rawJarak; // bukan angka, tampilkan apa adanya
+      if (isNaN(nilaiKm)) return rawJarak;
       if (nilaiKm < 1) {
         var meter = Math.round(nilaiKm * 1000);
         return meter + " METER";
@@ -269,29 +224,20 @@
     }
 
     // ================== KAMUS KODE CUACA (ME48) ==================
-    // Setiap baris = 1 (atau beberapa) kode cuaca dari dropdown ME48 -> teks yang tampil di WhatsApp.
-    //   kode  : tulisan kode persis seperti di ME48. Boleh satu teks "Re RA", atau beberapa
-    //           sekaligus ["Cld decr", "Cld unch", "Cld incr"]. Huruf besar/kecil tidak berpengaruh,
-    //           jumlah spasi bebas, dan kode harus berdiri sendiri (kata "RA" tidak ikut cocok di "TRAIN").
-    //   label : teks yang ditampilkan di pesan
+    // kode  : tulisan kode persis seperti di ME48 (satu teks atau array).
+    //         Huruf besar/kecil tidak berpengaruh, jumlah spasi bebas.
+    // label : teks yang ditampilkan di pesan.
+    // URUTAN = PRIORITAS (paling atas dicek duluan).
     //
-    // URUTAN = PRIORITAS. Yang paling atas dicek duluan, jadi kode yang lebih spesifik/penting
-    // harus di atas (contoh: "Mod/heavy RA re TS" harus di atas "Mod/heavy RA SH").
+    // CATATAN: kondisi awan (Cld decr / Cld unch / Cld incr) SENGAJA TIDAK dimasukkan
+    // ke kamus ini, karena kondisi awan ditentukan oleh jumlah okta (fungsi konversiCuaca).
+    // Kalau dimasukkan, okta tidak akan pernah terpakai.
     //
-    // >>> CARA MENAMBAH KODE CUACA BARU <<<
-    // 1. Copy salah satu baris di bawah, tempel di bagian yang sesuai (atas = prioritas lebih tinggi).
-    // 2. Ubah "kode" sesuai tulisan di ME48.
-    // 3. Ubah "label" jadi teks yang mau ditampilkan.
-    // 4. Jangan lupa koma di akhir baris (kecuali baris terakhir).
-    // Contoh: { kode: "TS", label: "GUNTUR" },
-    //   (hati-hati: kode pendek seperti "TS" atau "RA" juga ada di kolom cuaca yang lalu,
-    //    jadi tulis kode selengkap mungkin, dan taruh di paling bawah.)
-    //
-    // Istilah: SI=ringan, Mod=sedang, Heavy=lebat | RA=hujan, DZ=gerimis, SH=hujan lokal (shower)
+    // Istilah: SI=ringan, Mod=sedang, Heavy=lebat | RA=hujan, DZ=gerimis, SH=hujan lokal
     //          TS=badai petir, Re=baru saja/habis, SV=langit terlihat, S inv=langit tidak terlihat
     //
-    // PERHATIAN "Inter" & "Cns": di standar WMO, Inter = berselang (berhenti-berhenti) dan
-    // Cns = terus-menerus. Kalau di tempatmu artinya terbalik, cukup tukar 2 teks di bawah ini:
+    // "Inter" & "Cns": standar WMO Inter = berselang, Cns = terus-menerus.
+    // Kalau di tempatmu terbalik, tukar 2 teks di bawah ini:
     var TXT_INTER = "BERHENTI-BERHENTI";
     var TXT_CNS   = "TERUS-MENERUS";
 
@@ -347,29 +293,26 @@
       { kode: "Smoke",                  label: "KABUT ASAP" },
       { kode: "Haze",                   label: "UDARA KABUR" },
       { kode: "Mist",                   label: "HALIMUN" },
-      { kode: "Fog",                    label: "KABUT TEBAL" },   // tulisan "Fog" saja (tanpa keterangan)
+      { kode: "Fog",                    label: "KABUT TEBAL" }    // tulisan "Fog" saja (tanpa keterangan)
 
-      // >>> TAMBAH KODE CUACA BARU DI SINI (di atas bagian awan) <<<
-
-      // ---- AWAN (prioritas paling rendah) ----
-      { kode: ["Cld decr", "Cld unch", "Cld incr"], label: "BERAWAN" }
+      // >>> TAMBAH KODE CUACA BARU DI SINI (jangan lupa koma di baris sebelumnya) <<<
     ];
 
     // Ubah tulisan kode jadi pola pencarian (otomatis, tidak perlu diubah)
     function buatPola(kode) {
-      var SP = "[ \\u00a0]*";                              // spasi opsional
+      var SP = "[ \\u00a0]*";
       var p = kode.trim()
-        .replace(/\s*([+\/])\s*/g, "$1")                   // rapikan spasi di sekitar "+" dan "/"
-        .replace(/[.*?^${}()|[\]\\]/g, "\\$&")             // amankan karakter khusus
-        .replace(/\s+/g, "@@S@@")                          // tandai spasi biasa
+        .replace(/\s*([+\/])\s*/g, "$1")
+        .replace(/[.*?^${}()|[\]\\]/g, "\\$&")
+        .replace(/\s+/g, "@@S@@")
         .replace(/\+/g, "@@P@@")
         .replace(/\//g, "@@L@@")
-        .replace(/@@S@@/g, "[ \\u00a0]+")                  // spasi = 1 spasi atau lebih
-        .replace(/@@P@@/g, SP + "\\+" + SP)                // "+" boleh ada spasi
-        .replace(/@@L@@/g, SP + "\\/" + SP);               // "/" boleh ada spasi
+        .replace(/@@S@@/g, "[ \\u00a0]+")
+        .replace(/@@P@@/g, SP + "\\+" + SP)
+        .replace(/@@L@@/g, SP + "\\/" + SP);
       return new RegExp("\\b" + p + "\\b", "i");
     }
-    // Pola dibuat sekali saja saat halaman dimuat
+
     var DAFTAR_POLA = [];
     KAMUS_CUACA_KHUSUS.forEach(function(item) {
       var daftarKode = Array.isArray(item.kode) ? item.kode : [item.kode];
@@ -378,9 +321,7 @@
       });
     });
 
-    // Cari kondisi cuaca khusus di SELURUH blok 4 baris (dicari sebagai teks,
-    // jadi tidak bergantung kolom keberapa katanya nongol).
-    // blokBarisRaw = array of string, isinya baris-baris mentah (belum di-split tab) dari 1 blok observasi.
+    // Cari kondisi cuaca khusus di SELURUH blok 4 baris
     function cariCuacaKhusus(blokBarisRaw) {
       var gabunganTeks = blokBarisRaw.join(" \n ");
       for (var i = 0; i < DAFTAR_POLA.length; i++) {
@@ -388,12 +329,11 @@
           return DAFTAR_POLA[i].label;
         }
       }
-      return null; // tidak ada kondisi cuaca khusus ditemukan
+      return null;
     }
 
-    // Fungsi utama penentu cuaca:
-    // PRIORITAS 1 -> kode cuaca dari KAMUS_CUACA_KHUSUS (Mist/Smoke/Prec in sight/Cld unch/dst) kalau ketemu di blok
-    // PRIORITAS 2 -> kalau tidak ketemu, baru pakai logika okta seperti biasa
+    // PRIORITAS 1 -> kode cuaca khusus dari kamus
+    // PRIORITAS 2 -> kalau tidak ketemu, pakai logika okta
     function tentukanCuaca(blokBarisRaw, okta) {
       var khusus = cariCuacaKhusus(blokBarisRaw);
       if (khusus) return khusus;
@@ -410,21 +350,19 @@
       return "-";
     }
 
-    // Fungsi pas text area diisi/dipaste
+    // Saat textarea diisi/dipaste
     txtInput.addEventListener('input', function() {
       var isiText = txtInput.value;
-      
-      // Kalau kosong, reset semua
+
       if(isiText.trim() === "") {
         resetTampilan();
         return;
       }
 
-      // Pisahin berdasarkan baris baru (enter)
       var baris = isiText.split('\n');
       var dataBersih = [];
-      
-      // Filter baris kosong sama baris yang ada tulisan AAXX
+
+      // Buang baris kosong dan baris AAXX
       for(var i = 0; i < baris.length; i++) {
         var cekBaris = baris[i].replace(/\t/g, '').trim();
         if(cekBaris !== "" && cekBaris.indexOf("AAXX") === -1) {
@@ -432,7 +370,6 @@
         }
       }
 
-      // Validasi: harus ada minimal 4 baris
       if(dataBersih.length < 4) {
         tampilError("Datanya kurang! Pastikan copy 4 baris per jam.");
         resetTampilan();
@@ -441,45 +378,39 @@
 
       // Ambil 4 baris terakhir
       var totalData = dataBersih.length;
-      var blokBarisRaw = dataBersih.slice(totalData - 4); // 4 baris mentah, buat cari kata kunci cuaca khusus
+      var blokBarisRaw = dataBersih.slice(totalData - 4);
       var baris1 = dataBersih[totalData - 4].split('\t');
       var baris2 = dataBersih[totalData - 3].split('\t');
       var baris3 = dataBersih[totalData - 2].split('\t');
       var baris4 = dataBersih[totalData - 1].split('\t');
 
       try {
-        // Mapping kolom berdasarkan urutan index (Mulai dari 0)
         var dataJam = baris1[0].trim();
         var dataJarak = baris1[2].trim();
         var dataSuhu = baris1[7].trim();
-        var dataOkta = baris1[17].trim(); // Okta di baris 1 kolom 15
-        var dataArah = baris2[1].trim();  // Arah angin baris 2 kolom 1
-        var dataLembab = baris3[8].trim(); 
+        var dataOkta = baris1[17].trim();
+        var dataArah = baris2[1].trim();
+        var dataLembab = baris3[8].trim();
         var dataKecepatan = baris4[1].trim();
 
-        // Cek kalau datanya kosong banget
         if(!dataJam && !dataSuhu) {
           tampilError("Format kolom salah, pastikan ngopinya bener dari ME48.");
           return;
         }
 
-        // Proses cuaca (prioritas 1: kata kunci khusus, prioritas 2: logika okta)
         var hasilCuaca = tentukanCuaca(blokBarisRaw, dataOkta);
-
-        // Proses jarak pandang (di bawah 1 KM ditulis dalam METER)
         var hasilJarak = formatJarakPandang(dataJarak);
 
-        // Proses arah angin
+        // Arah angin
         var hasilArah = "";
         if(dataArah === "-" || dataArah.toLowerCase() === "calm" || dataArah.toLowerCase() === "vrb") {
           hasilArah = "CALM";
         } else {
-          // Replace koma jadi titik biar bisa di float
           var deg = parseFloat(dataArah.replace(',', '.'));
           hasilArah = konversiArahAngin(deg) + " (" + deg + "°)";
         }
 
-        // Proses kecepatan angin (ubah knot ke km/jam dengan kali 2 aja biar simpel)
+        // Kecepatan angin (knot -> km/jam)
         var hasilKec = "";
         if(dataKecepatan.toLowerCase() === "calm" || !dataKecepatan) {
           hasilKec = "0 km/jam";
@@ -489,7 +420,7 @@
           hasilKec = kmj + " km/jam";
         }
 
-        // Tampilin ke tabel di HTML
+        // Tampilkan ke tabel
         tdJam.innerHTML = dataJam || "-";
         tdJamutc.innerHTML = getJamUTC(dataJam) || "-";
         tdJarak.innerHTML = hasilJarak;
@@ -498,7 +429,7 @@
         tdCuaca.innerHTML = hasilCuaca;
         tdAngin.innerHTML = hasilArah + " | " + hasilKec;
 
-        // Susun pesan untuk WA
+        // Susun pesan WA
         textPesanFinal = "*KONDISI CUACA SAMPIT*\n";
         textPesanFinal += "*SMQ (WAGS)*\n";
         textPesanFinal += "*TGL : " + getTanggalSekarang() + "*\n";
@@ -512,29 +443,26 @@
         textPesanFinal += "KEC. ANGIN    : " + hasilKec + "```\n";
         textPesanFinal += "==================================\n";
         textPesanFinal += "_KEC. = Kecepatan_\n";
-        textPesanFinal += "\n"; 
+        textPesanFinal += "\n";
         textPesanFinal += "_*Sumber : BMKG KOTIM*_";
 
-        // Tampilin di box hitam
         boxPreview.textContent = textPesanFinal;
-        
-        // Aktifin tombol
+
         btnCopy.disabled = false;
         btnShare.disabled = false;
-        alertError.classList.add('d-none'); // Sembunyiin error
+        alertError.classList.add('d-none');
 
       } catch(err) {
         tampilError("Gagal ekstrak data. Error code: " + err.message);
       }
     });
 
-    // Fitur tombol copy
+    // Tombol copy
     btnCopy.addEventListener('click', function() {
       navigator.clipboard.writeText(textPesanFinal).then(function() {
         btnCopy.innerHTML = "✅ Berhasil Copy!";
         btnCopy.classList.replace('btn-primary', 'btn-success');
-        
-        // Balikin ke semula setelah 2 detik
+
         setTimeout(function() {
           btnCopy.innerHTML = "📋 Copy Teks";
           btnCopy.classList.replace('btn-success', 'btn-primary');
@@ -544,13 +472,12 @@
       });
     });
 
-    // Fitur tombol share WA
+    // Tombol share WA
     btnShare.addEventListener('click', function() {
       var encodePesan = encodeURIComponent(textPesanFinal);
       window.open("https://api.whatsapp.com/send?text=" + encodePesan, "_blank");
     });
 
-    // Fungsi pembantu buat nampilin error
     function tampilError(pesan) {
       alertError.innerHTML = pesan;
       alertError.classList.remove('d-none');
@@ -558,7 +485,6 @@
       btnShare.disabled = true;
     }
 
-    // Fungsi buat reset tampilan ke awal
     function resetTampilan() {
       tdJam.innerHTML = "-";
       tdJamutc.innerHTML = "-";
@@ -575,21 +501,5 @@
     }
   </script>
 
-
-<audio class="audio-output" style="display: none;"></audio><div id="volume-booster-visusalizer">
-                    <div class="sound">
-                        <div class="sound-icon"></div>
-                        <div class="sound-wave sound-wave_one"></div>
-                        <div class="sound-wave sound-wave_two"></div>
-                        <div class="sound-wave sound-wave_three"></div>
-                    </div>
-                    <div class="segments-box">
-                        <div data-range="1-20" class="segment"><span></span></div>
-                        <div data-range="21-40" class="segment"><span></span></div>
-                        <div data-range="41-60" class="segment"><span></span></div>
-                        <div data-range="61-80" class="segment"><span></span></div>
-                        <div data-range="81-100" class="segment"><span></span></div>
-                    </div>
-                </div>
-    </body>
+</body>
 </html>
