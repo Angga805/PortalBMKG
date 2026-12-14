@@ -238,8 +238,6 @@
     //
     // "Inter" & "Cns": standar WMO Inter = berselang, Cns = terus-menerus.
     // Kalau di tempatmu terbalik, tukar 2 teks di bawah ini:
-    var TXT_INTER = "BERHENTI-BERHENTI";
-    var TXT_CNS   = "TERUS-MENERUS";
 
     var KAMUS_CUACA_KHUSUS = [
       // ---- BADAI PETIR (prioritas tertinggi) ----
@@ -255,20 +253,20 @@
       { kode: "SI RA SH",               label: "HUJAN LOKAL RINGAN" },
 
       // ---- HUJAN ----
-      { kode: "Inter heavy RA",         label: "HUJAN LEBAT " + TXT_INTER },
-      { kode: "Cns heavy RA",           label: "HUJAN LEBAT " + TXT_CNS },
-      { kode: "Inter mod RA",           label: "HUJAN SEDANG " + TXT_INTER },
-      { kode: "Cns mod RA",             label: "HUJAN SEDANG " + TXT_CNS },
-      { kode: "Inter SI RA",            label: "HUJAN RINGAN " + TXT_INTER },
-      { kode: "Cns SI RA",              label: "HUJAN RINGAN " + TXT_CNS },
+      { kode: "Inter heavy RA",         label: "HUJAN LEBAT " },
+      { kode: "Cns heavy RA",           label: "HUJAN LEBAT " },
+      { kode: "Inter mod RA",           label: "HUJAN SEDANG " },
+      { kode: "Cns mod RA",             label: "HUJAN SEDANG " },
+      { kode: "Inter SI RA",            label: "HUJAN RINGAN " },
+      { kode: "Cns SI RA",              label: "HUJAN RINGAN " },
 
       // ---- GERIMIS ----
-      { kode: "Inter heavy DZ",         label: "GERIMIS LEBAT " + TXT_INTER },
-      { kode: "Cns heavy DZ",           label: "GERIMIS LEBAT " + TXT_CNS },
-      { kode: "Inter mod DZ",           label: "GERIMIS SEDANG " + TXT_INTER },
-      { kode: "Cns mod DZ",             label: "GERIMIS SEDANG " + TXT_CNS },
-      { kode: "Inter SI DZ",            label: "GERIMIS RINGAN " + TXT_INTER },
-      { kode: "Cns SI DZ",              label: "GERIMIS RINGAN " + TXT_CNS },
+      { kode: "Inter heavy DZ",         label: "GERIMIS LEBAT " },
+      { kode: "Cns heavy DZ",           label: "GERIMIS LEBAT " },
+      { kode: "Inter mod DZ",           label: "GERIMIS SEDANG " },
+      { kode: "Cns mod DZ",             label: "GERIMIS SEDANG " },
+      { kode: "Inter SI DZ",            label: "GERIMIS RINGAN " },
+      { kode: "Cns SI DZ",              label: "GERIMIS RINGAN " },
 
       // ---- HABIS / SETELAH (Re = recent) ----
       { kode: "Re TS",                  label: "HABIS GUNTUR" },
