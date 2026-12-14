@@ -14,8 +14,7 @@
       background-color: #f4f6f9; /* warna cadangan kalau gambar gagal dimuat */
       font-family: Arial, Helvetica, sans-serif;
 
-      /* ===== LATAR BELAKANG FOTO/GAMBAR =====
-         Ganti nama file dengan fotomu (satu folder dengan file ini) atau pakai link gambar. */
+      /* ===== LATAR BELAKANG FOTO/GAMBAR ===== */
       background-image: url("BMKG-H.-Asan.webp");
       background-size: cover;
       background-position: center;
@@ -24,7 +23,6 @@
       min-height: 100vh;
     }
 
-    /* Footer diberi latar putih transparan supaya tulisan tetap terbaca di atas foto */
     footer {
       background-color: rgba(255, 255, 255, 0.85);
       border-radius: 8px;
@@ -71,6 +69,18 @@
       color: #6c757d;
       font-size: 12px;
     }
+
+    /* Kolom cuaca yang bisa diketik */
+    #inpCuaca {
+      text-transform: uppercase;
+      border: 1px dashed #0d6efd;
+      background-color: #f8fbff;
+    }
+    #inpCuaca:disabled {
+      border-style: solid;
+      border-color: #dee2e6;
+      background-color: transparent;
+    }
   </style>
 </head>
 <body>
@@ -82,8 +92,6 @@
         <img src="LogoBMKG.png" alt="Logo BMKG" width="40" height="40" class="me-2">
         <h4 class="m-0 text-primary fw-bold">Diseminasi WhatsApp</h4>
 
-        <!-- ===== TOMBOL KEMBALI =====
-             Ganti href sesuai tujuan, atau pakai href="javascript:history.back()" -->
         <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
       </div>
     </div>
@@ -118,7 +126,13 @@
                 <tr><th>Jarak Pandang</th><td id="tdJarak">-</td></tr>
                 <tr><th>Suhu</th><td id="tdSuhu">-</td></tr>
                 <tr><th>Kelembaban</th><td id="tdLembab">-</td></tr>
-                <tr><th>Cuaca</th><td id="tdCuaca">-</td></tr>
+                <tr>
+                  <th>Cuaca <br><span class="fw-normal">(edit di sini jika salah)</span></th>
+                  <td>
+                    <input id="inpCuaca" type="text" class="form-control form-control-sm"
+                           placeholder="-" autocomplete="off" spellcheck="false" disabled>
+                  </td>
+                </tr>
                 <tr><th>Angin</th><td id="tdAngin">-</td></tr>
               </tbody>
             </table>
@@ -170,10 +184,11 @@
     var tdJarak = document.getElementById('tdJarak');
     var tdSuhu = document.getElementById('tdSuhu');
     var tdLembab = document.getElementById('tdLembab');
-    var tdCuaca = document.getElementById('tdCuaca');
+    var inpCuaca = document.getElementById('inpCuaca');   // kolom cuaca (bisa diketik)
     var tdAngin = document.getElementById('tdAngin');
 
     var textPesanFinal = "";
+    var dataPesan = null;   // menyimpan data hasil ekstrak untuk menyusun ulang pesan
 
     function getTanggalSekarang() {
       var d = new Date();
@@ -231,13 +246,9 @@
     //
     // CATATAN: kondisi awan (Cld decr / Cld unch / Cld incr) SENGAJA TIDAK dimasukkan
     // ke kamus ini, karena kondisi awan ditentukan oleh jumlah okta (fungsi konversiCuaca).
-    // Kalau dimasukkan, okta tidak akan pernah terpakai.
     //
     // Istilah: SI=ringan, Mod=sedang, Heavy=lebat | RA=hujan, DZ=gerimis, SH=hujan lokal
     //          TS=badai petir, Re=baru saja/habis, SV=langit terlihat, S inv=langit tidak terlihat
-    //
-    // "Inter" & "Cns": standar WMO Inter = berselang, Cns = terus-menerus.
-    // Kalau di tempatmu terbalik, tukar 2 teks di bawah ini:
 
     var KAMUS_CUACA_KHUSUS = [
       // ---- BADAI PETIR (prioritas tertinggi) ----
@@ -348,6 +359,35 @@
       return "-";
     }
 
+    // Susun ulang pesan WA dari data terakhir + isi kolom cuaca saat ini.
+    // Dipanggil setiap kali data dipaste ATAU kolom cuaca diketik.
+    function susunPesan() {
+      if (!dataPesan) return;
+
+      var cuaca = inpCuaca.value.trim().toUpperCase() || "-";
+
+      textPesanFinal = "*KONDISI CUACA SAMPIT*\n";
+      textPesanFinal += "*SMQ (WAGS)*\n";
+      textPesanFinal += "*TGL : " + getTanggalSekarang() + "*\n";
+      textPesanFinal += "*JAM : " + dataPesan.jam + " WIB*\n";
+      textPesanFinal += "==================================\n";
+      textPesanFinal += "```JARAK PANDANG : " + dataPesan.jarak + "\n";
+      textPesanFinal += "CUACA         : " + cuaca + "\n";
+      textPesanFinal += "SUHU          : " + (dataPesan.suhu || "-") + " °C\n";
+      textPesanFinal += "KELEMBABAN    : " + (dataPesan.lembab || "-") + " %\n";
+      textPesanFinal += "ARAH ANGIN    : " + (dataPesan.arah === "CALM" ? dataPesan.arah : "DARI " + dataPesan.arah) + "\n";
+      textPesanFinal += "KEC. ANGIN    : " + dataPesan.kec + "```\n";
+      textPesanFinal += "==================================\n";
+      textPesanFinal += "_KEC. = Kecepatan_\n";
+      textPesanFinal += "\n";
+      textPesanFinal += "_*Sumber : BMKG KOTIM*_";
+
+      boxPreview.textContent = textPesanFinal;
+    }
+
+    // Saat kolom cuaca diketik -> pratinjau pesan ikut berubah
+    inpCuaca.addEventListener('input', susunPesan);
+
     // Saat textarea diisi/dipaste
     txtInput.addEventListener('input', function() {
       var isiText = txtInput.value;
@@ -424,27 +464,22 @@
         tdJarak.innerHTML = hasilJarak;
         tdSuhu.innerHTML = dataSuhu ? dataSuhu + " °C" : "-";
         tdLembab.innerHTML = dataLembab ? dataLembab + " %" : "-";
-        tdCuaca.innerHTML = hasilCuaca;
         tdAngin.innerHTML = hasilArah + " | " + hasilKec;
 
-        // Susun pesan WA
-        textPesanFinal = "*KONDISI CUACA SAMPIT*\n";
-        textPesanFinal += "*SMQ (WAGS)*\n";
-        textPesanFinal += "*TGL : " + getTanggalSekarang() + "*\n";
-        textPesanFinal += "*JAM : " + dataJam + " WIB*\n";
-        textPesanFinal += "==================================\n";
-        textPesanFinal += "```JARAK PANDANG : " + hasilJarak + "\n";
-        textPesanFinal += "CUACA         : " + hasilCuaca + "\n";
-        textPesanFinal += "SUHU          : " + (dataSuhu || "-") + " °C\n";
-        textPesanFinal += "KELEMBABAN    : " + (dataLembab || "-") + " %\n";
-        textPesanFinal += "ARAH ANGIN    : " + (hasilArah === "CALM" ? hasilArah : "DARI " + hasilArah) + "\n";
-        textPesanFinal += "KEC. ANGIN    : " + hasilKec + "```\n";
-        textPesanFinal += "==================================\n";
-        textPesanFinal += "_KEC. = Kecepatan_\n";
-        textPesanFinal += "\n";
-        textPesanFinal += "_*Sumber : BMKG KOTIM*_";
+        // Kolom cuaca: isi otomatis, tapi tetap bisa diedit manual
+        inpCuaca.value = hasilCuaca;
+        inpCuaca.disabled = false;
 
-        boxPreview.textContent = textPesanFinal;
+        // Simpan data, lalu susun pesan WA
+        dataPesan = {
+          jam: dataJam,
+          jarak: hasilJarak,
+          suhu: dataSuhu,
+          lembab: dataLembab,
+          arah: hasilArah,
+          kec: hasilKec
+        };
+        susunPesan();
 
         btnCopy.disabled = false;
         btnShare.disabled = false;
@@ -479,6 +514,8 @@
     function tampilError(pesan) {
       alertError.innerHTML = pesan;
       alertError.classList.remove('d-none');
+      dataPesan = null;
+      inpCuaca.disabled = true;
       btnCopy.disabled = true;
       btnShare.disabled = true;
     }
@@ -489,13 +526,15 @@
       tdJarak.innerHTML = "-";
       tdSuhu.innerHTML = "-";
       tdLembab.innerHTML = "-";
-      tdCuaca.innerHTML = "-";
+      inpCuaca.value = "";
+      inpCuaca.disabled = true;
       tdAngin.innerHTML = "-";
       boxPreview.innerHTML = "Teks akan muncul di sini...";
       alertError.classList.add('d-none');
       btnCopy.disabled = true;
       btnShare.disabled = true;
       textPesanFinal = "";
+      dataPesan = null;
     }
   </script>
 
