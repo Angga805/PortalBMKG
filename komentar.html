@@ -14,6 +14,7 @@
     }
     footer { background: rgba(255,255,255,0.85); border-radius: 8px; padding-top: 10px; }
     .card { border: none; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .preview-foto { max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid #dee2e6; }
   </style>
 </head>
 <body>
@@ -37,6 +38,18 @@
             <p class="text-muted small">Tulis komentar atau saran Anda. Komentar akan diterima oleh admin.</p>
             <textarea id="txtKomentar" class="form-control" rows="5" maxlength="500"
                       placeholder="Ketik komentar Anda di sini..."></textarea>
+
+            <!-- Lampiran foto (opsional) -->
+            <div class="mt-3">
+              <label class="form-label small fw-bold mb-1">Lampirkan foto (opsional)</label>
+              <input id="inFoto" type="file" accept="image/*" class="form-control form-control-sm">
+              <div class="form-text">Foto otomatis diperkecil sebelum dikirim.</div>
+              <div id="boxPreview" class="mt-2 d-none">
+                <img id="imgPreview" class="preview-foto" alt="Pratinjau foto">
+                <div><button id="btnHapusFoto" type="button" class="btn btn-link btn-sm text-danger p-0 mt-1">Hapus foto</button></div>
+              </div>
+            </div>
+
             <div class="d-flex justify-content-between align-items-center mt-3">
               <small id="txtHitung" class="text-muted">0 / 500</small>
               <button id="btnKirim" class="btn btn-primary">Kirim</button>
@@ -55,11 +68,17 @@
   <script>
     // Alamat Realtime Database Firebase (tanpa garis miring di akhir)
     var DB = "https://polling-bmkg-kotim-default-rtdb.asia-southeast1.firebasedatabase.app";
-    var JEDA_DETIK = 10;   // jarak minimal antar kiriman dari satu browser
+    var JEDA_DETIK = 10;          // jarak minimal antar kiriman dari satu browser
+    var MAKS_FILE_MB = 15;        // batas ukuran file asli yang dipilih
+    var MAKS_KARAKTER = 450000;   // batas ukuran foto setelah dikompres (kira-kira 330 KB)
 
     var txt = document.getElementById('txtKomentar');
     var btn = document.getElementById('btnKirim');
     var alertInfo = document.getElementById('alertInfo');
+    var inFoto = document.getElementById('inFoto');
+    var boxPreview = document.getElementById('boxPreview');
+    var imgPreview = document.getElementById('imgPreview');
+    var fotoData = null;   // foto hasil kompres (data URL JPEG)
 
     function info(pesan, jenis) {
       alertInfo.textContent = pesan;
@@ -69,6 +88,59 @@
     txt.addEventListener('input', function() {
       document.getElementById('txtHitung').textContent = txt.value.length + " / 500";
     });
+
+    // Perkecil foto & ubah ke JPEG supaya ringan (juga membuang data lokasi/EXIF)
+    function kompres(file) {
+      return new Promise(function(resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function() {
+          URL.revokeObjectURL(url);
+          var sisi = 1280, mutu = 0.75;
+          for (var i = 0; i < 8; i++) {
+            var skala = Math.min(1, sisi / Math.max(img.width, img.height));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * skala));
+            c.height = Math.max(1, Math.round(img.height * skala));
+            var ctx = c.getContext('2d');
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            var hasil = c.toDataURL('image/jpeg', mutu);
+            if (hasil.length <= MAKS_KARAKTER) { resolve(hasil); return; }
+            sisi = Math.round(sisi * 0.8);
+            mutu = Math.max(0.5, mutu - 0.05);
+          }
+          reject(new Error("terlalu besar"));
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); reject(new Error("bukan gambar")); };
+        img.src = url;
+      });
+    }
+
+    function hapusFoto() {
+      fotoData = null;
+      inFoto.value = "";
+      boxPreview.classList.add('d-none');
+      imgPreview.removeAttribute('src');
+    }
+
+    inFoto.addEventListener('change', function() {
+      var file = inFoto.files[0];
+      if (!file) { hapusFoto(); return; }
+      if (file.type.indexOf("image/") !== 0) { hapusFoto(); info("File harus berupa gambar.", "warning"); return; }
+      if (file.size > MAKS_FILE_MB * 1024 * 1024) { hapusFoto(); info("Ukuran foto maksimal " + MAKS_FILE_MB + " MB.", "warning"); return; }
+      info("", "info");
+      kompres(file).then(function(data) {
+        fotoData = data;
+        imgPreview.src = data;
+        boxPreview.classList.remove('d-none');
+      }).catch(function() {
+        hapusFoto();
+        info("Foto tidak bisa dibaca atau terlalu besar. Coba foto lain.", "danger");
+      });
+    });
+    document.getElementById('btnHapusFoto').addEventListener('click', hapusFoto);
 
     btn.addEventListener('click', function() {
       var teks = txt.value.trim();
@@ -80,17 +152,29 @@
       var sisa = Math.ceil(JEDA_DETIK - (Date.now() - terakhir) / 1000);
       if (sisa > 0) { info("Tunggu " + sisa + " detik sebelum mengirim lagi.", "warning"); return; }
 
+      var foto = fotoData;
+      var body = { teks: teks, waktu: { ".sv": "timestamp" } };
+      if (foto) body.adaFoto = true;
+
       btn.disabled = true;
-      fetch(DB + "/komentar.json", {
-        method: "POST",
-        body: JSON.stringify({ teks: teks, waktu: { ".sv": "timestamp" } })
-      })
+      fetch(DB + "/komentar.json", { method: "POST", body: JSON.stringify(body) })
       .then(function(r) {
         if (!r.ok) throw new Error("gagal");
+        return r.json();
+      })
+      .then(function(d) {
+        try { localStorage.setItem("komentar_terakhir", Date.now()); } catch (e) {}
         txt.value = "";
         document.getElementById('txtHitung').textContent = "0 / 500";
-        try { localStorage.setItem("komentar_terakhir", Date.now()); } catch (e) {}
-        info("Komentar terkirim. Terima kasih!", "success");
+        hapusFoto();
+        if (!foto) { info("Komentar terkirim. Terima kasih!", "success"); return; }
+        // Foto disimpan terpisah supaya daftar komentar tetap ringan
+        return fetch(DB + "/foto_komentar/" + d.name + ".json", { method: "PUT", body: JSON.stringify(foto) })
+          .then(function(r2) {
+            if (!r2.ok) throw new Error("foto");
+            info("Komentar dan foto terkirim. Terima kasih!", "success");
+          })
+          .catch(function() { info("Komentar terkirim, tetapi foto gagal diunggah.", "warning"); });
       })
       .catch(function() { info("Komentar gagal terkirim. Coba lagi.", "danger"); })
       .then(function() { btn.disabled = false; });

@@ -65,6 +65,7 @@
     var boxIsi = document.getElementById('boxIsi');
     var alertLogin = document.getElementById('alertLogin');
     var daftar = document.getElementById('daftar');
+    var cacheFoto = {};   // foto yang sudah dimuat, supaya tidak diunduh ulang saat daftar diperbarui
 
     function pesanLogin(p) {
       alertLogin.textContent = p;
@@ -116,6 +117,62 @@
         .catch(function() { daftar.textContent = "Gagal memuat komentar."; });
     }
 
+    // Simpan foto ke komputer sebagai file .jpg
+    function unduhFoto(src, waktu) {
+      fetch(src).then(function(r) { return r.blob(); }).then(function(blob) {
+        var d = waktu ? new Date(waktu) : new Date();
+        var p = function(n) { return String(n).padStart(2, "0"); };
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = "foto_komentar_" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+                     "_" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".jpg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+      });
+    }
+
+    // Tombol "Lihat Foto" -> muat dari server -> tampil + tombol "Unduh Foto"
+    function pasangFoto(kotak, id, waktu) {
+      function tampil(src) {
+        kotak.innerHTML = "";
+        var img = document.createElement('img');
+        img.src = src;
+        img.className = "img-fluid rounded border";
+        img.style.maxHeight = "320px";
+        var unduh = document.createElement('button');
+        unduh.className = "btn btn-outline-success btn-sm d-block mt-2";
+        unduh.textContent = "⬇ Unduh Foto";
+        unduh.addEventListener('click', function() { unduhFoto(src, waktu); });
+        kotak.appendChild(img);
+        kotak.appendChild(unduh);
+      }
+
+      if (cacheFoto[id]) { tampil(cacheFoto[id]); return; }
+
+      var tombol = document.createElement('button');
+      tombol.className = "btn btn-outline-primary btn-sm";
+      tombol.textContent = "🖼 Lihat Foto";
+      tombol.addEventListener('click', function() {
+        tombol.disabled = true;
+        tombol.textContent = "Memuat...";
+        fetch(DB + "/foto_komentar/" + id + ".json?auth=" + token)
+          .then(function(r) {
+            if (r.status === 401) { keluar("Sesi habis, silakan login lagi."); return null; }
+            return r.json();
+          })
+          .then(function(src) {
+            if (src === null && !token) return;
+            if (!src) { tombol.textContent = "Foto tidak ditemukan"; return; }
+            cacheFoto[id] = src;
+            tampil(src);
+          })
+          .catch(function() { tombol.disabled = false; tombol.textContent = "Gagal memuat, coba lagi"; });
+      });
+      kotak.appendChild(tombol);
+    }
+
     function render(data) {
       var daftarId = Object.keys(data).sort(function(a, b) { return (data[b].waktu || 0) - (data[a].waktu || 0); });
       document.getElementById('txtJumlah').textContent = daftarId.length + " komentar";
@@ -131,16 +188,24 @@
         kartu.innerHTML =
           '<div class="card-body">' +
             '<div class="teks"></div>' +
+            '<div class="foto mt-3"></div>' +
             '<div class="d-flex justify-content-between align-items-center mt-3">' +
               '<small class="text-muted waktu"></small>' +
-              '<button class="btn btn-outline-danger btn-sm">Hapus</button>' +
+              '<button class="btn btn-outline-danger btn-sm b-hapus">Hapus</button>' +
             '</div>' +
           '</div>';
         kartu.querySelector('.teks').textContent = k.teks;
         kartu.querySelector('.waktu').textContent = k.waktu ? new Date(k.waktu).toLocaleString("id-ID") : "-";
-        kartu.querySelector('button').addEventListener('click', function() {
-          if (!confirm("Hapus komentar ini?")) return;
-          fetch(DB + "/komentar/" + id + ".json?auth=" + token, { method: "DELETE" }).then(muat);
+
+        var kotakFoto = kartu.querySelector('.foto');
+        if (k.adaFoto) pasangFoto(kotakFoto, id, k.waktu); else kotakFoto.remove();
+
+        kartu.querySelector('.b-hapus').addEventListener('click', function() {
+          if (!confirm("Hapus komentar ini" + (k.adaFoto ? " beserta fotonya" : "") + "?")) return;
+          var hapus = [fetch(DB + "/komentar/" + id + ".json?auth=" + token, { method: "DELETE" })];
+          if (k.adaFoto) hapus.push(fetch(DB + "/foto_komentar/" + id + ".json?auth=" + token, { method: "DELETE" }));
+          delete cacheFoto[id];
+          Promise.all(hapus).then(muat);
         });
         daftar.appendChild(kartu);
       });
