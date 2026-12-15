@@ -451,7 +451,7 @@
         // Kecepatan angin (knot -> km/jam)
         var hasilKec = "";
         if(dataKecepatan.toLowerCase() === "calm" || !dataKecepatan) {
-          hasilKec = "0 km/jam";
+          hasilKec = "2< km/jam";
         } else {
           var knot = parseFloat(dataKecepatan.replace(',', '.'));
           var kmj = Math.round(knot * 1.852);
