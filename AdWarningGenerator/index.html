@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="assets/LogoBMKG.png" type="image/png">
+<link rel="icon" href="assets/Logo_BMKG_(2010).png" type="image/png">
 <title>Aerodrome Warning Generator — Stamet H. Asan Sampit</title>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -46,7 +46,7 @@
       <div class="station-code">
         <div>
           <div class="station-icao" id="sidebarIcaoCode">WAGS</div>
-          <div class="station-name"></div>
+          <div class="station-name">Agvenditan Laprima</div>
         </div>
       </div>
     </div>
@@ -69,6 +69,7 @@
           <h1>Aerodrome Warning</h1>
          </div>
         <div class="header-actions">
+          <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
           <button class="btn btn-outline-primary btn-sm" id="btnReset" type="button">
             <i class="bi bi-arrow-counterclockwise"></i> Reset
           </button>
@@ -142,8 +143,8 @@
                       </button>
                     </div>
                     <div class="d-none mt-2" id="customPhenomenaBox">
-                      <input type="text" class="form-control mb-2" id="customPhenomena"
-                             placeholder="Kode phenomena, mis. VA">
+                      <input type="text" class="form-control text-uppercase mb-2" id="customPhenomena" maxlength="12"
+                             placeholder="Kode ICAO, mis. VA">
                       <input type="text" class="form-control mb-2" id="customPhenomenaLabel"
                              placeholder="Arti untuk narasi, mis. abu vulkanik">
                       <div class="d-flex gap-2">
@@ -218,16 +219,11 @@
                     <i class="bi bi-trash3"></i> Hapus
                   </button>
                 </div>
-                <div class="custom-forecaster-box d-none mt-2">
-                  <input type="text" class="form-control mb-2" id="customForecaster"
-                         placeholder="Ketik nama forecaster">
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button class="btn btn-primary btn-sm" id="saveForecaster" type="button">
-                      <i class="bi bi-save"></i> Simpan ke Daftar
-                    </button>
-                    <small class="text-muted">Tanpa disimpan, nama hanya tampil di preview.</small>
-                  </div>
-                </div>
+                <input
+                    type="text"
+                    class="form-control mt-2 d-none"
+                    id="customForecaster"
+                    placeholder="Masukkan nama forecaster">
               </div>
             </div>
 
@@ -355,6 +351,7 @@
           <p>Isi data pembatalan (CNL AD WRNG)</p>
         </div>
         <div class="header-actions">
+          <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
           <button class="btn btn-outline-primary btn-sm" id="cnlBtnReset" type="button">
             <i class="bi bi-arrow-counterclockwise"></i> Reset
           </button>
@@ -436,16 +433,11 @@
                     <i class="bi bi-trash3"></i> Hapus
                   </button>
                 </div>
-                <div class="custom-forecaster-box d-none mt-2">
-                  <input type="text" class="form-control mb-2" id="customForecasterCancel"
-                         placeholder="Ketik nama forecaster">
-                  <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button class="btn btn-primary btn-sm" id="saveForecasterCancel" type="button">
-                      <i class="bi bi-save"></i> Simpan ke Daftar
-                    </button>
-                    <small class="text-muted">Tanpa disimpan, nama hanya tampil di preview.</small>
-                  </div>
-                </div>
+                  <input
+                      type="text"
+                      class="form-control mt-2 d-none"
+                      id="customForecasterCancel"
+                      placeholder="Masukkan nama forecaster">
               </div>
             </div>
 
@@ -561,6 +553,7 @@
           <p>Daftar Aerodrome Warning &amp; Pembatalan yang pernah dibuat pada perangkat ini.</p>
         </div>
         <div class="header-actions">
+          <a href="index.html" class="btn btn-outline-primary btn-sm ms-3">⬅ Kembali</a>
           <button class="btn btn-outline-danger btn-sm" id="btnClearHistory" type="button">
             <i class="bi bi-trash3"></i> Hapus Semua
           </button>
