@@ -113,7 +113,9 @@ const customForecaster = document.getElementById('customForecaster');
 
 function syncCustomForecaster(select, input) {
   const isCustom = select?.value === '__custom__';
-  input?.classList.toggle('d-none', !isCustom);
+  // kotak input + tombol Simpan dibungkus .custom-forecaster-box
+  const box = input?.closest('.custom-forecaster-box') || input;
+  box?.classList.toggle('d-none', !isCustom);
   if (input) input.required = isCustom;
 }
 
@@ -146,24 +148,40 @@ function populateCustomForecasters() {
   loadCustomForecasters().forEach(addForecasterOption);
 }
 
-function rememberCustomForecaster(select, input) {
+// Dipanggil HANYA saat tombol "Simpan ke Daftar" diklik.
+// Mengetik nama saja hanya menampilkannya di preview, tidak masuk daftar.
+function saveCustomForecaster(select, input, editButton, deleteButton) {
   if (select?.value !== '__custom__') return;
   const name = (input?.value || '').trim();
-  if (!name) return;
+  if (!name) { input?.focus(); return; }
 
   if (forecasterBeingEdited?.input === input) {
-    renameCustomForecaster(forecasterBeingEdited.oldName, name);
+    const oldName = forecasterBeingEdited.oldName;
+    if (name !== oldName && !renameCustomForecaster(oldName, name)) return;
     forecasterBeingEdited = null;
-    return;
+  } else {
+    const exists = Array.from(select.options).some(option => option.value === name);
+    if (exists) {
+      showToast('Nama tersebut sudah ada di daftar, langsung dipilih.');
+    } else {
+      addForecasterOption(name);
+      showToast('Nama forecaster disimpan ke daftar.');
+    }
   }
-  addForecasterOption(name);
+
+  select.value = name;
+  input.value = '';
+  syncCustomForecaster(select, input);
+  syncForecasterActions(select, editButton, deleteButton);
+  render();
+  renderCnl();
 }
 
-function handleCustomForecasterKeydown(event, select, input) {
+function handleCustomForecasterKeydown(event) {
+  // Enter tidak menyimpan ke daftar dan tidak men-submit form
   if (event.key === 'Enter') {
     event.preventDefault();
-    rememberCustomForecaster(select, input);
-    input.blur();
+    event.target.blur();
   }
 }
 
@@ -191,18 +209,18 @@ function editCustomForecaster(select, editButton, deleteButton) {
   input.value = oldName;
   input.focus();
   syncForecasterActions(select, editButton, deleteButton);
-  showToast('Ubah nama forecaster, lalu tekan Enter.');
+  showToast('Ubah nama forecaster, lalu klik Simpan ke Daftar.');
 }
 
 function renameCustomForecaster(oldName, newName) {
-  if (!newName || newName === oldName) return;
+  if (!newName || newName === oldName) return true;
 
   const duplicate = [forecasterSelect, cancelForecasterSelect].some(currentSelect =>
     Array.from(currentSelect.options).some(option => option.value === newName)
   );
   if (duplicate) {
     showToast('Nama forecaster tersebut sudah ada.');
-    return;
+    return false;
   }
 
   [forecasterSelect, cancelForecasterSelect].forEach(currentSelect => {
@@ -213,6 +231,7 @@ function renameCustomForecaster(oldName, newName) {
   render();
   renderCnl();
   showToast('Nama forecaster diperbarui.');
+  return true;
 }
 
 function deleteCustomForecaster(select, editButton, deleteButton) {
@@ -239,6 +258,7 @@ function deleteCustomForecaster(select, editButton, deleteButton) {
 }
 
 forecasterSelect?.addEventListener('change', () => {
+  if (forecasterSelect.value !== '__custom__' && forecasterBeingEdited?.input === customForecaster) forecasterBeingEdited = null;
   syncCustomForecaster(forecasterSelect, customForecaster);
   syncForecasterActions(forecasterSelect, editForecaster, deleteForecaster);
   render();
@@ -254,15 +274,19 @@ const deleteForecasterCancel = document.getElementById('deleteForecasterCancel')
 let forecasterBeingEdited = null;
 
 cancelForecasterSelect?.addEventListener('change', () => {
+  if (cancelForecasterSelect.value !== '__custom__' && forecasterBeingEdited?.input === customForecasterCancel) forecasterBeingEdited = null;
   syncCustomForecaster(cancelForecasterSelect, customForecasterCancel);
   syncForecasterActions(cancelForecasterSelect, editForecasterCancel, deleteForecasterCancel);
   renderCnl();
 });
 
-customForecaster?.addEventListener('blur', () => rememberCustomForecaster(forecasterSelect, customForecaster));
-customForecaster?.addEventListener('keydown', (event) => handleCustomForecasterKeydown(event, forecasterSelect, customForecaster));
-customForecasterCancel?.addEventListener('blur', () => rememberCustomForecaster(cancelForecasterSelect, customForecasterCancel));
-customForecasterCancel?.addEventListener('keydown', (event) => handleCustomForecasterKeydown(event, cancelForecasterSelect, customForecasterCancel));
+customForecaster?.addEventListener('keydown', handleCustomForecasterKeydown);
+customForecasterCancel?.addEventListener('keydown', handleCustomForecasterKeydown);
+
+document.getElementById('saveForecaster')?.addEventListener('click', () =>
+  saveCustomForecaster(forecasterSelect, customForecaster, editForecaster, deleteForecaster));
+document.getElementById('saveForecasterCancel')?.addEventListener('click', () =>
+  saveCustomForecaster(cancelForecasterSelect, customForecasterCancel, editForecasterCancel, deleteForecasterCancel));
 
 editForecaster?.addEventListener('click', () => editCustomForecaster(forecasterSelect, editForecaster, deleteForecaster));
 deleteForecaster?.addEventListener('click', () => deleteCustomForecaster(forecasterSelect, editForecaster, deleteForecaster));
@@ -581,7 +605,6 @@ deleteForecasterCancel?.addEventListener('click', () => deleteCustomForecaster(c
   }
 
   function saveCurrentToHistory() {
-    rememberCustomForecaster(forecasterSelect, customForecaster);
     const d = getFormData();
     const items = loadHistory();
     items.push({
@@ -599,7 +622,6 @@ deleteForecasterCancel?.addEventListener('click', () => deleteCustomForecaster(c
   }
 
   function saveCnlToHistory() {
-    rememberCustomForecaster(cancelForecasterSelect, customForecasterCancel);
     const d = getCnlFormData();
     const items = loadHistory();
     items.push({
@@ -752,6 +774,7 @@ deleteForecasterCancel?.addEventListener('click', () => deleteCustomForecaster(c
 
   els.btnReset.addEventListener('click', () => {
     els.form.reset();
+    forecasterBeingEdited = null;
     syncCustomForecaster(forecasterSelect, customForecaster);
     syncForecasterActions(forecasterSelect, editForecaster, deleteForecaster);
     render();
@@ -779,6 +802,7 @@ deleteForecasterCancel?.addEventListener('click', () => deleteCustomForecaster(c
 
   els.cnlBtnReset.addEventListener('click', () => {
     els.cnlForm.reset();
+    forecasterBeingEdited = null;
     syncCustomForecaster(cancelForecasterSelect, customForecasterCancel);
     syncForecasterActions(cancelForecasterSelect, editForecasterCancel, deleteForecasterCancel);
     renderCnl();

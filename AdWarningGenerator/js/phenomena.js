@@ -32,7 +32,7 @@
 
   window.getCustomPhenomena = (code) => {
     const f = load().find(x => x.code === code);
-    return f ? { label: f.label || f.code.toLowerCase() } : null;
+    return f ? { label: f.label || f.code } : null;
   };
 
   function updateButtons() {
@@ -85,8 +85,8 @@
   }
 
   function commit() {
-    const code = inCode.value.trim().toUpperCase();
-    const label = inLabel.value.trim().toLowerCase();
+    const code = inCode.value.trim();
+    const label = inLabel.value.trim();
     if (!code) { inCode.focus(); return; }
     if (builtIn().includes(code)) {
       alert('Kode "' + code + '" sudah ada di daftar bawaan.');
