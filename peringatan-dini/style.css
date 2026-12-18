@@ -25,7 +25,7 @@ body {
   background: linear-gradient(135deg, var(--bg), #f7fafd 60%, #eef3fa);
   color: var(--text);
 
-      /* ===== LATAR BELAKANG FOTO/GAMBAR ===== */
+  /* ===== LATAR BELAKANG FOTO/GAMBAR ===== */
       background-image: url("images/BMKG-H.-Asan.webp");
       background-size: cover;
       background-position: center;
