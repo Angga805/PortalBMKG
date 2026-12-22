@@ -36,7 +36,7 @@
           <div class="card-header bg-white fw-bold text-primary">Kirim Komentar / Saran</div>
           <div class="card-body">
             <p class="text-muted small">Tulis komentar atau saran Anda. Komentar akan diterima oleh admin.</p>
-            <textarea id="txtKomentar" class="form-control" rows="5" maxlength="500"
+            <textarea id="txtKomentar" class="form-control" rows="5"
                       placeholder="Ketik komentar Anda di sini..."></textarea>
 
             <!-- Lampiran foto (opsional) -->
@@ -51,7 +51,7 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center mt-3">
-              <small id="txtHitung" class="text-muted">0 / 500</small>
+              <small id="txtHitung" class="text-muted">0 karakter</small>
               <button id="btnKirim" class="btn btn-primary">Kirim</button>
             </div>
             <div id="alertInfo" class="alert mt-3 d-none" role="alert"></div>
@@ -70,7 +70,7 @@
     var DB = "https://polling-bmkg-kotim-default-rtdb.asia-southeast1.firebasedatabase.app";
     var JEDA_DETIK = 10;          // jarak minimal antar kiriman dari satu browser
     var MAKS_FILE_MB = 15;        // batas ukuran file asli yang dipilih
-    var MAKS_KARAKTER = 450000;   // batas ukuran foto setelah dikompres (kira-kira 330 KB)
+    var MAKS_KARAKTER = 450000;   // batas ukuran FOTO setelah dikompres, bukan batas teks
 
     var txt = document.getElementById('txtKomentar');
     var btn = document.getElementById('btnKirim');
@@ -86,7 +86,7 @@
     }
 
     txt.addEventListener('input', function() {
-      document.getElementById('txtHitung').textContent = txt.value.length + " / 500";
+      document.getElementById('txtHitung').textContent = txt.value.length + " karakter";
     });
 
     // Perkecil foto & ubah ke JPEG supaya ringan (juga membuang data lokasi/EXIF)
@@ -165,7 +165,7 @@
       .then(function(d) {
         try { localStorage.setItem("komentar_terakhir", Date.now()); } catch (e) {}
         txt.value = "";
-        document.getElementById('txtHitung').textContent = "0 / 500";
+        document.getElementById('txtHitung').textContent = "0 karakter";
         hapusFoto();
         if (!foto) { info("Komentar terkirim. Terima kasih!", "success"); return; }
         // Foto disimpan terpisah supaya daftar komentar tetap ringan
