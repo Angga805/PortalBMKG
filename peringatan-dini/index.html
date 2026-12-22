@@ -396,8 +396,16 @@
 	<script src="js/mapHandler.js"></script>
 	<script src="js/downloadHandler.js"></script>
 	<script src="js/updHandler.js"></script>
+	<script>
+		// Buka Update Peringatan Dini di tab baru, lalu refresh halaman ini
+		const bukaUpdAsli = window.openUpdWeb;
+		window.openUpdWeb = function () {
+			bukaUpdAsli();
+			setTimeout(() => window.location.reload(), 500);
+		};
+	</script>
 	<script src="js/textMethodHandler.js"></script>
 	
 </body>
 
-</html>	
+</html>
